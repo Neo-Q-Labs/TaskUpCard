@@ -6,8 +6,9 @@ import { api } from '../api.js';
 import { Empty, HeaderActions, HeaderSlotProvider, I, PageHeader, useToast } from '../kit/ui.jsx';
 import { initialsOf } from '../parts.jsx';
 import { InboxSkel } from './skeletons.jsx';
+import { PushControl } from '../push.jsx';
 
-const KIND = { assigned: 'Assigned', unassigned: 'Taken off', mentioned: 'Mentioned', status: 'Moved' };
+const KIND = { assigned: 'Assigned', unassigned: 'Taken off', mentioned: 'Mentioned', status: 'Moved', submitted: 'Submitted', approved: 'Approved', revision: 'Sent back', withdrawn: 'Withdrawn', date_request: 'Date asked', date_decided: 'Date decided', due: 'Due soon', overdue: 'Late' };
 const dayHead = (d) => {
   const x = new Date(d); const t = new Date();
   const same = (a, b) => a.toDateString() === b.toDateString();
@@ -37,7 +38,7 @@ export default function Inbox() {
   return (
     <HeaderSlotProvider>
       <div className="n-page">
-        <PageHeader title="Inbox" why="What happened to your tasks while you were away: work assigned to you or taken off you, mentions, and tasks someone else moved. Nothing here is mailed." />
+        <PageHeader title="Inbox" why="What happened to your tasks while you were away: work assigned or taken off, submissions and decisions, due-date requests, mentions, and the daily reminders. Turn on browser notifications to hear about the important ones as they happen." />
         <HeaderActions>
           <div className="cc-hfilters">
             <div className="n-seg" role="group" aria-label="Which notices">
@@ -45,6 +46,7 @@ export default function Inbox() {
               <button type="button" className={only ? 'on' : ''} onClick={() => setOnly(true)}>Unread{d?.unread ? ` · ${d.unread}` : ''}</button>
             </div>
             <button type="button" className="n-btn ghost" disabled={!d?.unread} onClick={() => mark('all')}>{I.check}Mark all read</button>
+            <PushControl compact />
           </div>
         </HeaderActions>
         {err ? <div className="n-card"><Empty icon={I.alert} title="Could not read your inbox" hint={err} /></div>

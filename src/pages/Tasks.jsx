@@ -9,6 +9,7 @@ import { Badge, DataTable, DateField, Empty, Field, HeaderActions, HeaderSlotPro
 import { initialsOf, useUndo } from '../parts.jsx';
 import { BoardSkel, CalendarSkel, TableSkel } from './skeletons.jsx';
 import TaskForm from '../taskForm.jsx';
+import { SubmitDialog } from '../review.jsx';
 import { STATUS, STATUS_OF, PRIORITY, PRIORITY_OF, PRIORITY_RANK, moveRefusal, shortDay, dueWord, todayIso } from '../taskModel.js';
 
 const VIEWS = [
@@ -61,6 +62,7 @@ export default function Tasks({ me }) {
   const [reason, setReason] = useState(null);     // { task, to }
   const [showCancelled, setShowCancelled] = useState(false);
   const [dragging, setDragging] = useState(null);
+  const [submit, setSubmit] = useState(null);     // a task dropped into In review
 
   const query = useMemo(() => {
     const n = new URLSearchParams({ limit: '500' });
@@ -81,6 +83,8 @@ export default function Tasks({ me }) {
     const refusal = moveRefusal(role, me.employeeId, t, to);
     if (refusal) { toast(refusal, { tone: 'info' }); return; }
     if (to === 'completed' && t.status !== 'submitted' && manages && !why) { setReason({ task: t, to }); return; }
+    /* dropping your own task into In review opens the submission — a note is what the reviewer sees */
+    if (to === 'submitted') { setSubmit(t); return; }
     setData((d) => d && ({ ...d, tasks: d.tasks.map((x) => (x.id === t.id ? { ...x, status: to, statusWord: STATUS_OF[to].label } : x)) }));
     try {
       await api(`/console/tasks/${t.id}`, { method: 'PATCH', body: { status: to, ...(why ? { reason: why } : {}) } });
@@ -120,13 +124,14 @@ export default function Tasks({ me }) {
     <HeaderSlotProvider>
       <div className="n-page">
         <PageHeader title={<ModuleSwitch label="Show tasks as" options={VIEWS} value={view} onChange={(v) => setParam('view', v === 'board' ? '' : v)} />}
-          why={role === 'freelancer' ? 'The tasks assigned to you, or that you watch. You can start an open task, pick one back up after a revision, tick its subtasks and comment.'
-            : 'The tasks on the projects you manage. Drag a card to move it; completing a task that was never submitted asks why.'} />
+          why={role === 'freelancer' ? 'The tasks assigned to you, or that you watch. Start an open task, submit it for review (drag it into In review, or from the task), pick it back up after a revision, tick its subtasks and comment.'
+            : 'The tasks on the projects you manage. Drag a card to move it; work in review is approved or sent back from the task or from Reviews; completing a task that was never submitted asks why.'} />
         {filtersBar}
         {data && <p className="cc-note mono" aria-live="polite">{data.total} task{data.total === 1 ? '' : 's'}{Object.values(f).some(Boolean) ? ' match' : ''}{data.total > tasks.length ? ` · showing ${tasks.length}` : ''}</p>}
         {body}
       </div>
       {form && <TaskForm seed={form.seed} onClose={() => setForm(null)} onSaved={(t) => { setForm(null); toast(`${t.code} created`, { tone: 'success' }); load(); nav(`/tasks/${t.id}`); }} />}
+      {submit && <SubmitDialog task={submit} onClose={() => setSubmit(null)} onDone={() => { setSubmit(null); load(); }} />}
       {reason && <ReasonDialog title={`Complete ${reason.task.code} without a submission?`} line="It was never submitted for review, so say why it is done — the reason stays on the task's history."
         onClose={() => setReason(null)} onConfirm={async (why) => { const r = reason; setReason(null); await move(r.task, r.to, why); }} />}
     </HeaderSlotProvider>
@@ -170,8 +175,7 @@ function Board({ tasks, role, me, dragging, setDragging, onMove, onOpen, showCan
             <section key={c} className={`cc-col${drag ? (ok ? ' can' : drag.status === c ? '' : ' cannot') : ''}`} role="listitem" aria-label={STATUS_OF[c].label}
               onDragOver={(e) => { if (ok) e.preventDefault(); }}
               onDrop={(e) => { e.preventDefault(); if (ok) onMove(drag, c); setDragging(null); }}>
-              <header className="cc-col-h"><Badge tone={STATUS_OF[c].tone}>{STATUS_OF[c].label}</Badge><span className="mono">{by[c].length}</span>
-                {c === 'submitted' && <span className="cc-soon-tag" title="Submitting arrives with submissions — a file, a note and the hours">coming</span>}</header>
+              <header className="cc-col-h"><Badge tone={STATUS_OF[c].tone}>{STATUS_OF[c].label}</Badge><span className="mono">{by[c].length}</span></header>
               <div className="cc-col-b">
                 {by[c].map((t) => {
                   const movable = role !== 'freelancer' || (t.assignees || []).some((a) => a.id === me.employeeId);

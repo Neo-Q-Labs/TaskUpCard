@@ -10,6 +10,7 @@ import { TaskSkel } from './skeletons.jsx';
 import TaskForm from '../taskForm.jsx';
 import { ReasonDialog, Assignees } from './Tasks.jsx';
 import { STATUS, STATUS_OF, PRIORITY_OF, shortDay, dueWord } from '../taskModel.js';
+import { ReviewSection } from '../review.jsx';
 
 const ago = (d) => {
   const s = Math.round((Date.now() - new Date(d).getTime()) / 1000);
@@ -94,7 +95,6 @@ export default function Task({ me }) {
               {s.value === 'in_progress' ? (t.status === 'revision' ? 'Pick it back up' : t.status === 'open' ? 'Start work' : 'Back to in progress') : `Move to ${s.label.toLowerCase()}`}
             </button>
           ))}
-          {me.consoleRole === 'freelancer' && <button type="button" className="n-btn sm ghost" disabled title="Submitting arrives with submissions — a file, a note and the hours">Submit for review · coming</button>}
           {can.edit && <button type="button" className="n-btn sm ghost" onClick={() => setEdit(true)} disabled={!!busy}>{I.pencil}Edit</button>}
           {can.edit && <button type="button" className="n-btn sm ghost" onClick={duplicate} disabled={!!busy}>{I.copy}{busy === 'dup' ? 'Copying…' : 'Duplicate'}</button>}
           {can.archive && !t.archived && <button type="button" className="n-btn sm ghost" onClick={archive} disabled={!!busy}>{busy === 'archive' ? 'Archiving…' : 'Archive'}</button>}
@@ -114,6 +114,8 @@ export default function Task({ me }) {
           {t.completedReason ? <><dt>Completed because</dt><dd>{t.completedReason}</dd></> : null}
         </dl>
       </section>
+
+      <ReviewSection d={d} onChanged={load} />
 
       <div className="cc-pair">
         <Items title="Subtasks" k="subtasks" t={t} can={can} busy={busy} patch={patch} />

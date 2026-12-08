@@ -69,16 +69,16 @@ export default function Home({ me }) {
                 {role === 'freelancer' ? (
                   <Band cols={4}>
                     <Tile label="Due this week" info={`Due between today and ${dayText(s.weekEnds)}, not finished.`} value={s.dueWeek} sub={s.dueWeek ? 'open or in progress' : 'nothing due'} onClick={() => go('?view=calendar')} />
-                    <Tile label="Back for changes" info="Sent back by the reviewer — pick it back up." value={s.revision} tone={s.revision ? 'warn' : ''} sub={s.revision ? 'pick them back up' : 'none'} onClick={() => go('?view=board')} />
+                    <Tile label="Sent back" info="Sent back by the reviewer with what to change — pick it back up and submit again." value={s.sentBack ?? s.revision} tone={(s.sentBack ?? s.revision) ? 'warn' : ''} sub={(s.sentBack ?? s.revision) ? 'pick them back up' : 'none'} onClick={() => go('?view=board')} />
                     <Tile label="Late" info="Past their due date and not finished." value={s.overdue} tone={s.overdue ? 'bad' : ''} sub={s.overdue ? 'past the due date' : 'nothing late'} onClick={() => go('?view=table')} />
-                    <Tile label="Not started" info="Assigned to you, still open." value={s.open} sub={`${s.inProgress} in progress`} onClick={() => go('?view=board')} />
+                    <Tile label="Not started" info="Assigned to you, still open." value={s.open} sub={`${s.inProgress} in progress · ${s.submitted} in review`} onClick={() => go('?view=board')} />
                   </Band>
                 ) : (
                   <Band cols={5}>
                     <Tile label="Late" info="Past their due date and not finished, across your projects." value={s.overdue} tone={s.overdue ? 'bad' : ''} sub={s.overdue ? 'past the due date' : 'nothing late'} onClick={() => go('?view=table')} />
                     <Tile label="Due this week" info={`Due between today and ${dayText(s.weekEnds)}, not finished.`} value={s.dueWeek} sub="open or in progress" onClick={() => go('?view=calendar')} />
-                    <Tile label="In progress" info="Being worked on now." value={s.inProgress} sub={`${s.open} not started`} onClick={() => go('?view=board')} />
-                    <Tile label="Back for changes" info="Sent back for a revision, waiting on the freelancer." value={s.revision} tone={s.revision ? 'warn' : ''} sub="waiting on them" onClick={() => go('?view=board')} />
+                    <Tile label="Waiting for review" info="Work handed in on your projects, waiting for you to approve it or send it back — plus due-date requests." value={s.waitingReview ?? s.submitted} tone={(s.waitingReview ?? s.submitted) ? 'warn' : ''} sub={s.dateRequests ? `${s.dateRequests} date request${s.dateRequests === 1 ? '' : 's'} too` : 'oldest first in Reviews'} onClick={() => nav('/reviews')} />
+                    <Tile label="Sent back" info="Sent back for a revision, waiting on the freelancer." value={s.revision} sub={`waiting on them · ${s.inProgress} in progress`} onClick={() => go('?view=board')} />
                     <Tile label="Done · 30 days" info="Completed in the last 30 days." value={s.done30} sub={s.done30 ? 'completed' : 'none yet'} onClick={() => go('?view=table')} />
                   </Band>
                 )}

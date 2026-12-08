@@ -3,7 +3,7 @@
 export const STATUS = [
   { value: 'open', label: 'Open', tone: 'b-m' },
   { value: 'in_progress', label: 'In progress', tone: 'b-c' },
-  { value: 'submitted', label: 'Submitted', tone: 'b-y' },
+  { value: 'submitted', label: 'In review', tone: 'b-y' },
   { value: 'revision', label: 'Revision needed', tone: 'b-o' },
   { value: 'completed', label: 'Completed', tone: 'b-g' },
   { value: 'cancelled', label: 'Cancelled', tone: 'b-m' },
@@ -22,7 +22,12 @@ export const PRIORITY_RANK = { urgent: 0, high: 1, normal: 2, low: 3 };
 export function moveRefusal(role, me, task, to) {
   const from = task.status;
   if (from === to) return '';
-  if (to === 'submitted') return 'Submitting comes with submissions — a file, a note and the hours.';
+  /* in and out of review only through the review record (Phase 3) */
+  if (from === 'submitted') return 'Waiting for review — approve it or send it back (or withdraw the submission) first.';
+  if (to === 'submitted') {
+    if (role === 'freelancer' && from === 'in_progress' && (task.assignees || []).some((a) => a.id === me)) return '';
+    return role === 'freelancer' ? 'Start the task first, then submit it.' : 'Only the freelancer on the task submits it, with a note.';
+  }
   if (role === 'admin' || role === 'manager') return '';
   if (role === 'freelancer') {
     if (!(task.assignees || []).some((a) => a.id === me)) return 'Only the people assigned can move it.';
