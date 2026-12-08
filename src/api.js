@@ -12,8 +12,38 @@ export const token = {
 let onSignedOut = () => {};
 export const whenSignedOut = (fn) => { onSignedOut = fn; };
 
-/* Put back one change by its undo id (managers and admins — the change they just made). */
-export const undo = (id) => api(`/nexus/undo/${encodeURIComponent(id)}`, { method: 'POST' });
+/* Put back one change by its undo id — through the console's own undo (Phase 4): a freelancer's
+   account cannot reach the platform's other routes, and the console undoes only its own actions. */
+export const undo = (id) => api(`/console/undo/${encodeURIComponent(id)}`, { method: 'POST' });
+
+/* One file to a task, with progress (Phase 4). XMLHttpRequest, because fetch cannot report upload
+   progress; the server sends it on to SharePoint and answers with the file's record. */
+export function uploadFile(taskId, file, onProgress) {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', `${BASE}/api/console/tasks/${encodeURIComponent(taskId)}/files`);
+    const t = token.get();
+    if (t) xhr.setRequestHeader('Authorization', `Bearer ${t}`);
+    xhr.upload.onprogress = (e) => { if (e.lengthComputable) onProgress?.(Math.round((e.loaded / e.total) * 100)); };
+    xhr.onload = () => {
+      let data = null; try { data = JSON.parse(xhr.responseText); } catch { /* empty */ }
+      if (xhr.status === 401) { token.clear(); onSignedOut(); }
+      if (xhr.status >= 200 && xhr.status < 300) return resolve(data);
+      const e = new Error(data?.message || `The server answered ${xhr.status}`); e.status = xhr.status; e.data = data; return reject(e);
+    };
+    xhr.onerror = () => { const e = new Error('Command Console cannot reach its server right now.'); e.status = 0; reject(e); };
+    const fd = new FormData();
+    fd.append('files', file, file.name);
+    xhr.send(fd);
+  });
+}
+
+/* A file's short-lived download link (checked against the task on the server), opened at once. */
+export async function openFile(id) {
+  const r = await api(`/console/files/${encodeURIComponent(id)}/download`);
+  window.open(r.url, '_blank', 'noopener');
+  return r;
+}
 
 export async function api(path, { method = 'GET', body } = {}) {
   const t = token.get();

@@ -5,6 +5,8 @@ import { useState } from 'react';
 import { api } from './api.js';
 import { Badge, DateField, Field, I, Input, Modal, Textarea, useToast } from './kit/ui.jsx';
 import { initialsOf, useUndo } from './parts.jsx';
+import { FilePicker } from './files.jsx';
+import { openFile } from './api.js';
 import { shortDay, todayIso } from './taskModel.js';
 
 export const DECISION = {
@@ -23,16 +25,17 @@ const when = (d) => new Date(d).toLocaleString('en-GB', { day: '2-digit', month:
 const changed = () => { window.dispatchEvent(new Event('cc:changed')); window.dispatchEvent(new Event('cc:inbox')); };
 
 /* Submit for review: a note (required), the hours, files next. */
-export function SubmitDialog({ task, onClose, onDone }) {
+export function SubmitDialog({ task, me, files, onClose, onDone }) {
   const toast = useToast();
   const [note, setNote] = useState('');
+  const [picked, setPicked] = useState([]);
   const [hours, setHours] = useState('');
   const [busy, setBusy] = useState(false);
   const save = async () => {
     if (busy || !note.trim()) return;
     setBusy(true);
     try {
-      const r = await api(`/console/tasks/${task.id}/submit`, { method: 'POST', body: { note: note.trim(), hours: hours === '' ? null : Number(hours) } });
+      const r = await api(`/console/tasks/${task.id}/submit`, { method: 'POST', body: { note: note.trim(), hours: hours === '' ? null : Number(hours), fileIds: picked } });
       toast(`${task.code} submitted for review · round ${r.round}`, { tone: 'success' }); changed(); onDone?.();
     } catch (e) { toast(e.message, { tone: 'error' }); setBusy(false); }
   };
@@ -42,7 +45,7 @@ export function SubmitDialog({ task, onClose, onDone }) {
       <p className="n-cs">The reviewer sees your note and hours, then approves the work or sends it back with what to change.</p>
       <Field label="What you are handing in"><Textarea rows={4} value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Slides 1–24 done, speaker notes added; the lab answers are in the shared folder" autoFocus /></Field>
       <Field label="Hours spent (optional)"><Input type="number" min="0" max="1000" step="0.25" value={hours} onChange={(e) => setHours(e.target.value)} placeholder="e.g. 6.5" /></Field>
-      <p className="cc-files-next">{I.doc}Files arrive next — for now, say where the work is in your note.</p>
+      {me ? <Field label="Files with this round (optional)"><FilePicker task={task} me={me} value={picked} onChange={setPicked} files={files} /></Field> : null}
     </Modal>
   );
 }
@@ -136,7 +139,7 @@ export function DateDecideDialog({ request, task, accept, onClose, onDone }) {
 }
 
 /* The task page's review section: every round, newest first, and the open date request. */
-export function ReviewSection({ d, onChanged }) {
+export function ReviewSection({ d, onChanged, me }) {
   const toast = useToast();
   const [dlg, setDlg] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -200,6 +203,7 @@ export function ReviewSection({ d, onChanged }) {
                 <div className="cc-c-h"><b>Round {s.round}</b> · {s.by.name}<Badge tone={DECISION[s.decision].tone}>{DECISION[s.decision].label}</Badge><time className="mono">{when(s.at)}</time></div>
                 <p className="cc-c-b">{s.note}</p>
                 {s.hours != null && <span className="mono n-cs">{s.hours} h claimed</span>}
+                {(s.files || []).length > 0 && <span className="cc-c-files">{s.files.map((f) => <button key={f.id} type="button" className="cc-chip cc-chip-btn" onClick={() => openFile(f.id).catch((e) => toast(e.message, { tone: 'error' }))}>{I.doc}{f.name}</button>)}</span>}
                 {s.decidedBy && s.decision !== 'withdrawn' && (
                   <p className={`cc-rv-said ${s.decision}`}><b>{s.decidedBy.name}</b>{s.decision === 'approved' ? ' approved it' : ' sent it back'}{s.reason ? ` — “${s.reason}”` : ''}<time className="mono"> · {when(s.decidedAt)}</time></p>
                 )}
@@ -216,7 +220,7 @@ export function ReviewSection({ d, onChanged }) {
           ))}
         </ul>
       )}
-      {dlg?.kind === 'submit' && <SubmitDialog task={t} onClose={() => setDlg(null)} onDone={close} />}
+      {dlg?.kind === 'submit' && <SubmitDialog task={t} me={me} files={d.files} onClose={() => setDlg(null)} onDone={close} />}
       {dlg?.kind === 'ask' && <DateRequestDialog task={t} onClose={() => setDlg(null)} onDone={close} />}
       {dlg?.kind === 'decide' && <DecideDialog decision={dlg.decision} items={[{ id: pending.id, code: t.code }]} onClose={() => setDlg(null)} onDone={close} />}
       {dlg?.kind === 'date' && <DateDecideDialog request={open} task={t} accept={dlg.accept} onClose={() => setDlg(null)} onDone={close} />}

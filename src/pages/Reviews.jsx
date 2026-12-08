@@ -4,7 +4,7 @@
    longest is at the top. Only the projects you manage; admins see every project. */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { api } from '../api.js';
+import { api, openFile } from '../api.js';
 import { Badge, DataTable, Empty, HeaderActions, HeaderSlotProvider, I, ModuleSwitch, PageHeader, SegField, Select } from '../kit/ui.jsx';
 import { initialsOf } from '../parts.jsx';
 import { PeopleSkel } from './skeletons.jsx';
@@ -75,6 +75,7 @@ export default function Reviews() {
         {x.task.priority && x.task.priority !== 'normal' && <Badge tone={PRIORITY_OF[x.task.priority].tone}>{PRIORITY_OF[x.task.priority].label}</Badge>}
         {x.task.dueDate && <span className="mono cc-due">{dueWord(x.task.dueDate, 'in_progress')}</span>}</div>
       <p className="cc-c-b">{x.note}</p>
+      {(x.files || []).length > 0 && <span className="cc-c-files">{x.files.map((f) => <button key={f.id} type="button" className="cc-chip cc-chip-btn" onClick={(e) => { e.stopPropagation(); openFile(f.id).catch(() => {}); }}>{I.doc}{f.name}</button>)}</span>}
       <footer>
         <button type="button" className="n-btn sm" onClick={() => setDlg({ kind: 'decide', decision: 'approved', items: [x] })}>{I.check}Approve</button>
         <button type="button" className="n-btn sm ghost" onClick={() => setDlg({ kind: 'decide', decision: 'revision', items: [x] })}>Send back</button>
@@ -105,6 +106,7 @@ export default function Reviews() {
     { key: 'who', label: 'From', render: (r) => <span className="cc-nowrap">{r.who} · round {r.round}</span> },
     { key: 'hours', label: 'Hours', value: (r) => (r.hours == null ? -1 : r.hours), render: (r) => (r.hours == null ? <span className="n-cs">—</span> : <span className="mono">{r.hours}</span>) },
     { key: 'note', label: 'Note', render: (r) => <span className="cc-clip">{r.note}</span> },
+    { key: 'files', label: 'Files', value: (r) => (r.files || []).length, render: (r) => ((r.files || []).length ? <span className="mono">{r.files.length}</span> : <span className="n-cs">—</span>) },
     { key: 'waitedH', label: 'Waiting', render: (r) => <span className="mono">{waited(r.at)}</span> },
   ];
 

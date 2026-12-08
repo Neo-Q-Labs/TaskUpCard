@@ -3,8 +3,9 @@
    on/off switch for the whole console is not here — it stays with the people who run the platform. */
 import { useEffect, useMemo, useState } from 'react';
 import { api } from '../api.js';
-import { Empty, HeaderSlotProvider, I, PageHeader, Skel, TimeField, Toggle, useToast } from '../kit/ui.jsx';
+import { Empty, Field, HeaderSlotProvider, I, Input, PageHeader, Skel, TimeField, Toggle, useToast } from '../kit/ui.jsx';
 import { PushControl } from '../push.jsx';
+import { storageStatus } from '../files.jsx';
 
 const CH = [{ key: 'inapp', label: 'In the app' }, { key: 'push', label: 'Browser' }, { key: 'mail', label: 'Mail' }];
 
@@ -14,13 +15,20 @@ export default function Settings() {
   const [draft, setDraft] = useState(null);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState('');
-  useEffect(() => { api('/console/settings').then((x) => { setD(x); setDraft({ notify: x.notify, reminderTime: x.reminderTime, managerDigest: x.managerDigest }); }).catch((e) => setErr(e.message)); }, []);
-  const dirty = useMemo(() => d && draft && JSON.stringify({ notify: d.notify, reminderTime: d.reminderTime, managerDigest: d.managerDigest }) !== JSON.stringify(draft), [d, draft]);
+  const pick = (x) => ({ notify: x.notify, reminderTime: x.reminderTime, managerDigest: x.managerDigest, files: x.files, hours: x.hours });
+  useEffect(() => { api('/console/settings').then((x) => { setD(x); setDraft(pick(x)); }).catch((e) => setErr(e.message)); }, []);
+  const dirty = useMemo(() => d && draft && JSON.stringify(pick(d)) !== JSON.stringify(draft), [d, draft]);
+  const setF = (k, v) => setDraft((x) => ({ ...x, files: { ...x.files, [k]: v } }));
+  const setH = (k, v) => setDraft((x) => ({ ...x, hours: { ...x.hours, [k]: v } }));
   const flip = (ev, ch) => setDraft((x) => ({ ...x, notify: { ...x.notify, [ev]: { ...x.notify[ev], [ch]: !x.notify[ev][ch] } } }));
   const save = async () => {
     if (busy) return;
     setBusy('save');
-    try { const x = await api('/console/settings', { method: 'PUT', body: draft }); setD((p) => ({ ...p, ...x })); setDraft({ notify: x.notify, reminderTime: x.reminderTime, managerDigest: x.managerDigest }); toast('Settings saved', { tone: 'success' }); }
+    try {
+      const body = { ...draft, files: { ...draft.files, maxMb: Number(draft.files.maxMb), maxCount: Number(draft.files.maxCount), types: typeof draft.files.types === 'string' ? draft.files.types.split(/[\s,]+/).filter(Boolean) : draft.files.types },
+        hours: { dailyCap: Number(draft.hours.dailyCap), editDays: Number(draft.hours.editDays) } };
+      const x = await api('/console/settings', { method: 'PUT', body }); setD((p) => ({ ...p, ...x })); setDraft(pick(x)); storageStatus(true); toast('Settings saved', { tone: 'success' });
+    }
     catch (e) { toast(e.message, { tone: 'error' }); }
     setBusy('');
   };
@@ -68,13 +76,36 @@ export default function Settings() {
                 <Toggle checked={draft.managerDigest} onChange={(v) => setDraft((x) => ({ ...x, managerDigest: v }))} label="Daily overdue digest to each project manager"
                   hint="One mail a morning listing their late tasks. Off by default — it uses the mail allowance." />
               </section>
+              <section className="n-card" aria-label="Files">
+                <div className="cc-sec">Files</div>
+                <p className={`cc-store ${d.storage?.writable ? 'ok' : 'no'}`}>
+                  <b>Storage {d.storage?.writable ? 'is writable' : 'is not writable'}</b>
+                  <span>{d.storage?.writable
+                    ? 'Files go to the task’s own folder — a programme’s under its folder, everything else under the folder named below.'
+                    : (d.storage?.reason || 'Uploads are off until the server may write to storage.')}</span>
+                </p>
+                <div className="cc-set-grid">
+                  <Field label="Largest file (MB)"><Input type="number" min="1" max="250" value={draft.files.maxMb} onChange={(e) => setF('maxMb', e.target.value)} /></Field>
+                  <Field label="Files at a time"><Input type="number" min="1" max="20" value={draft.files.maxCount} onChange={(e) => setF('maxCount', e.target.value)} /></Field>
+                  <Field label="Folder for projects that are not a programme"><Input value={draft.files.rootFolder} onChange={(e) => setF('rootFolder', e.target.value)} maxLength={120} /></Field>
+                </div>
+                <Field label="Allowed file types (extensions)"><Input value={Array.isArray(draft.files.types) ? draft.files.types.join(', ') : draft.files.types} onChange={(e) => setF('types', e.target.value)} /></Field>
+              </section>
+              <section className="n-card" aria-label="Hours">
+                <div className="cc-sec">Hours</div>
+                <div className="cc-set-grid">
+                  <Field label="Most hours a person can log in a day"><Input type="number" min="1" max="24" step="0.25" value={draft.hours.dailyCap} onChange={(e) => setH('dailyCap', e.target.value)} /></Field>
+                  <Field label="Days a freelancer can log or change back"><Input type="number" min="0" max="60" value={draft.hours.editDays} onChange={(e) => setH('editDays', e.target.value)} /></Field>
+                </div>
+                <p className="n-cs">Older hours, and hours for someone else, are corrected by the project’s manager from the task. Approving a week is not part of this yet.</p>
+              </section>
               <section className="n-card" aria-label="This browser">
                 <div className="cc-sec">This browser</div>
                 <div className="cc-set-row"><PushControl /><button type="button" className="n-btn sm ghost" onClick={test} disabled={!!busy}>{busy === 'test' ? 'Sending…' : 'Send me a test'}</button></div>
               </section>
               <div className="cc-set-save">
                 <button type="button" className="n-btn" onClick={save} disabled={!dirty || !!busy}>{busy === 'save' ? 'Saving…' : 'Save changes'}</button>
-                {dirty && <button type="button" className="n-btn ghost" onClick={() => setDraft({ notify: d.notify, reminderTime: d.reminderTime, managerDigest: d.managerDigest })} disabled={!!busy}>Discard</button>}
+                {dirty && <button type="button" className="n-btn ghost" onClick={() => setDraft(pick(d))} disabled={!!busy}>Discard</button>}
               </div>
             </>
           )}

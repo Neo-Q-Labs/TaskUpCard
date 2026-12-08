@@ -13,6 +13,7 @@ import { Assignees } from './Tasks.jsx';
 import { STATUS_OF, PRIORITY_OF, dueWord } from '../taskModel.js';
 
 const n = (x) => (x === 1 ? '1 task' : `${x} tasks`);
+const hNum = (h) => Number(h || 0).toLocaleString('en-GB', { maximumFractionDigits: 2 });
 
 function Profile() {
   const [p, setP] = useState(undefined);
@@ -63,23 +64,25 @@ export default function Home({ me }) {
           why={role === 'freelancer' ? `Hello ${first}. These are your tasks — what is due, what came back for changes, and what is late.`
             : `Hello ${first}. Figures span the projects you manage${role === 'admin' ? ' (every project, as an admin)' : ''}. Each tile opens the tasks it counts.`} />
         {err ? <div className="n-card"><Empty icon={I.alert} title="Could not read your work" hint={err} /></div>
-          : !s ? <HomeSkel tiles={role === 'freelancer' ? 4 : 5} />
+          : !s ? <HomeSkel tiles={role === 'freelancer' ? 5 : 6} />
             : (
               <>
                 {role === 'freelancer' ? (
-                  <Band cols={4}>
+                  <Band cols={5}>
                     <Tile label="Due this week" info={`Due between today and ${dayText(s.weekEnds)}, not finished.`} value={s.dueWeek} sub={s.dueWeek ? 'open or in progress' : 'nothing due'} onClick={() => go('?view=calendar')} />
                     <Tile label="Sent back" info="Sent back by the reviewer with what to change — pick it back up and submit again." value={s.sentBack ?? s.revision} tone={(s.sentBack ?? s.revision) ? 'warn' : ''} sub={(s.sentBack ?? s.revision) ? 'pick them back up' : 'none'} onClick={() => go('?view=board')} />
                     <Tile label="Late" info="Past their due date and not finished." value={s.overdue} tone={s.overdue ? 'bad' : ''} sub={s.overdue ? 'past the due date' : 'nothing late'} onClick={() => go('?view=table')} />
                     <Tile label="Not started" info="Assigned to you, still open." value={s.open} sub={`${s.inProgress} in progress · ${s.submitted} in review`} onClick={() => go('?view=board')} />
+                    <Tile label="Hours this week" info="Hours you logged on your tasks this week (Monday to Sunday)." value={hNum(s.hoursWeek)} sub={s.hoursWeek ? 'logged this week' : 'nothing logged yet'} onClick={() => nav('/hours')} />
                   </Band>
                 ) : (
-                  <Band cols={5}>
+                  <Band cols={6}>
                     <Tile label="Late" info="Past their due date and not finished, across your projects." value={s.overdue} tone={s.overdue ? 'bad' : ''} sub={s.overdue ? 'past the due date' : 'nothing late'} onClick={() => go('?view=table')} />
                     <Tile label="Due this week" info={`Due between today and ${dayText(s.weekEnds)}, not finished.`} value={s.dueWeek} sub="open or in progress" onClick={() => go('?view=calendar')} />
                     <Tile label="Waiting for review" info="Work handed in on your projects, waiting for you to approve it or send it back — plus due-date requests." value={s.waitingReview ?? s.submitted} tone={(s.waitingReview ?? s.submitted) ? 'warn' : ''} sub={s.dateRequests ? `${s.dateRequests} date request${s.dateRequests === 1 ? '' : 's'} too` : 'oldest first in Reviews'} onClick={() => nav('/reviews')} />
                     <Tile label="Sent back" info="Sent back for a revision, waiting on the freelancer." value={s.revision} sub={`waiting on them · ${s.inProgress} in progress`} onClick={() => go('?view=board')} />
                     <Tile label="Done · 30 days" info="Completed in the last 30 days." value={s.done30} sub={s.done30 ? 'completed' : 'none yet'} onClick={() => go('?view=table')} />
+                    <Tile label="Hours this week" info="Hours logged on your projects this week (Monday to Sunday), by everyone on them." value={hNum(s.hoursWeek)} sub={s.hoursWeek ? `by ${s.hoursPeople} ${s.hoursPeople === 1 ? 'person' : 'people'}` : 'nothing logged yet'} onClick={() => nav('/hours')} />
                   </Band>
                 )}
                 <section className="n-card" aria-label="Wants attention">

@@ -3,7 +3,7 @@
    checklist side by side, comments with @mentions, and the task's history. */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { api } from '../api.js';
+import { api, openFile } from '../api.js';
 import { Badge, Empty, I, MetaBar, Modal, Select, Textarea, useToast } from '../kit/ui.jsx';
 import { initialsOf, useUndo } from '../parts.jsx';
 import { TaskSkel } from './skeletons.jsx';
@@ -11,6 +11,8 @@ import TaskForm from '../taskForm.jsx';
 import { ReasonDialog, Assignees } from './Tasks.jsx';
 import { STATUS, STATUS_OF, PRIORITY_OF, shortDay, dueWord } from '../taskModel.js';
 import { ReviewSection } from '../review.jsx';
+import { FilesSection, FilePicker } from '../files.jsx';
+import { TaskHours } from '../hours.jsx';
 
 const ago = (d) => {
   const s = Math.round((Date.now() - new Date(d).getTime()) / 1000);
@@ -115,7 +117,12 @@ export default function Task({ me }) {
         </dl>
       </section>
 
-      <ReviewSection d={d} onChanged={load} />
+      <ReviewSection d={d} onChanged={load} me={me} />
+
+      <div className="cc-pair">
+        <FilesSection d={d} me={me} reload={load} />
+        <TaskHours d={d} me={me} reload={load} />
+      </div>
 
       <div className="cc-pair">
         <Items title="Subtasks" k="subtasks" t={t} can={can} busy={busy} patch={patch} />
@@ -123,7 +130,7 @@ export default function Task({ me }) {
       </div>
 
       <div className="cc-pair">
-        <Comments t={t} comments={d.comments} reload={load} toast={toast} />
+        <Comments t={t} comments={d.comments} reload={load} toast={toast} me={me} files={d.files} canFiles={can.upload} />
         <section className="n-card" aria-label="History">
           <div className="cc-sec">History</div>
           {d.activity.length ? (
@@ -144,6 +151,16 @@ export default function Task({ me }) {
         </Modal>
       )}
     </div>
+  );
+}
+
+/* a comment's files: open each through a short-lived link */
+function CommentFiles({ files }) {
+  const toast = useToast();
+  return (
+    <span className="cc-c-files">
+      {files.map((f) => <button key={f.id} type="button" className="cc-chip cc-chip-btn" onClick={() => openFile(f.id).catch((e) => toast(e.message, { tone: 'error' }))}>{I.doc}{f.name}</button>)}
+    </span>
   );
 }
 
@@ -183,8 +200,10 @@ function Items({ title, k, t, can, busy, patch }) {
 }
 
 /* Comments with @mentions — only people who can see the task are offered (and the server checks). */
-function Comments({ t, comments, reload, toast }) {
+function Comments({ t, comments, reload, toast, me, files, canFiles }) {
   const [text, setText] = useState('');
+  const [picked, setPicked] = useState([]);
+  const [attach, setAttach] = useState(false);
   const [mentions, setMentions] = useState([]);
   const [people, setPeople] = useState([]);
   const [busy, setBusy] = useState(false);
@@ -194,7 +213,7 @@ function Comments({ t, comments, reload, toast }) {
   const send = async () => {
     if (busy || !text.trim()) return;
     setBusy(true);
-    try { await api(`/console/tasks/${t.id}/comments`, { method: 'POST', body: { body: text.trim(), mentions } }); setText(''); setMentions([]); await reload(); }
+    try { await api(`/console/tasks/${t.id}/comments`, { method: 'POST', body: { body: text.trim(), mentions, fileIds: picked } }); setText(''); setMentions([]); setPicked([]); setAttach(false); await reload(); }
     catch (e) { toast(e.message, { tone: 'error' }); }
     setBusy(false);
   };
@@ -221,15 +240,18 @@ function Comments({ t, comments, reload, toast }) {
                     <span><button type="button" className="n-btn sm" onClick={() => change(c, { body: editing.body })}>Save</button> <button type="button" className="n-btn sm ghost" onClick={() => setEditing(null)}>Cancel</button></span></div>
                 ) : <p className="cc-c-b">{c.body}</p>}
                 {c.mentions.length > 0 && !c.deleted && <span className="cc-c-m">mentioned {c.mentions.map((m) => `@${m.name}`).join(', ')}</span>}
+                {(c.files || []).length > 0 && <CommentFiles files={c.files} />}
               </div>
             </li>
           ))}
         </ol>
       ) : <p className="n-cs">No comments yet.</p>}
       <div className="cc-c-new">
+        {attach && <FilePicker task={t} me={me} value={picked} onChange={setPicked} files={files} />}
         <Textarea rows={2} value={text} onChange={(e) => setText(e.target.value)} placeholder="Write a comment" aria-label="Write a comment" />
         <div className="cc-c-row">
           <Select multiple value={mentions} onChange={setMentions} options={opts} placeholder="@ Mention someone" minWidth={200} />
+          {canFiles && <button type="button" className={`n-btn sm ghost${attach ? ' on' : ''}`} onClick={() => setAttach((x) => !x)} aria-pressed={attach}>{I.doc}{picked.length ? `${picked.length} file${picked.length === 1 ? '' : 's'}` : 'Attach'}</button>}
           <button type="button" className="n-btn sm" onClick={send} disabled={busy || !text.trim()}>{busy ? 'Posting…' : 'Comment'}</button>
         </div>
       </div>

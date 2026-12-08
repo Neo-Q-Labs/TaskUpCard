@@ -55,3 +55,11 @@ export const InboxSkel = () => (
 
 export const PeopleSkel = ({ view }) => (view === 'table' ? <SkelTable rows={6} cols={5} /> : <SkelCards n={6} lines={3} />);
 export const ProjectsSkel = () => <SkelCards n={6} lines={3} />;
+
+/* Hours (Phase 4): the week bar, the person × day grid, then the tasks against their estimates */
+export const HoursSkel = () => (
+  <div role="status" aria-label="Loading the hours" className="cc-stack">
+    <div className="n-card"><div className="cc-wk-grid-skel">{Array.from({ length: 4 }, (_, r) => <div key={r} className="cc-skel-row"><Skel w={140} h={12} />{Array.from({ length: 7 }, (__, c) => <Skel key={c} w={34} h={12} />)}<Skel w={44} h={12} /></div>)}</div></div>
+    <div className="n-card cc-skel-list">{Array.from({ length: 3 }, (_, i) => <div key={i} className="cc-skel-row"><Skel w={58} h={12} /><Skel w="40%" h={12} /><Skel w={60} h={12} /><Skel w={60} h={12} /></div>)}</div>
+  </div>
+);

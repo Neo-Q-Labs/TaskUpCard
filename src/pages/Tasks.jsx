@@ -131,7 +131,7 @@ export default function Tasks({ me }) {
         {body}
       </div>
       {form && <TaskForm seed={form.seed} onClose={() => setForm(null)} onSaved={(t) => { setForm(null); toast(`${t.code} created`, { tone: 'success' }); load(); nav(`/tasks/${t.id}`); }} />}
-      {submit && <SubmitDialog task={submit} onClose={() => setSubmit(null)} onDone={() => { setSubmit(null); load(); }} />}
+      {submit && <SubmitDialog task={submit} me={me} onClose={() => setSubmit(null)} onDone={() => { setSubmit(null); load(); }} />}
       {reason && <ReasonDialog title={`Complete ${reason.task.code} without a submission?`} line="It was never submitted for review, so say why it is done — the reason stays on the task's history."
         onClose={() => setReason(null)} onConfirm={async (why) => { const r = reason; setReason(null); await move(r.task, r.to, why); }} />}
     </HeaderSlotProvider>
