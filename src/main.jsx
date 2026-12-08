@@ -3,7 +3,7 @@ import './installGuard.js';
 import { StrictMode, useCallback, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Navigate, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
-import { CheckBadgeIcon, ClockIcon, Cog6ToothIcon, FolderIcon, HomeIcon, InboxIcon, PowerIcon, RectangleStackIcon, UsersIcon } from '@heroicons/react/24/outline';
+import { ChartBarIcon, CheckBadgeIcon, ClockIcon, Cog6ToothIcon, FolderIcon, HomeIcon, InboxIcon, PowerIcon, RectangleStackIcon, UsersIcon } from '@heroicons/react/24/outline';
 /* the vendored kit (refreshed, never edited), then Command Console's host layer — the accent lives in cc.css */
 import './kit/nexus.css';
 import './kit/rail.css';
@@ -30,6 +30,7 @@ import Task from './pages/Task.jsx';
 import Inbox from './pages/Inbox.jsx';
 import Reviews from './pages/Reviews.jsx';
 import Hours from './pages/Hours.jsx';
+import Reports from './pages/Reports.jsx';
 import Settings from './pages/Settings.jsx';
 
 const initials = (n) => String(n || '?').split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
@@ -128,6 +129,7 @@ function Shell() {
                 <NavLink to="/inbox" className={({ isActive }) => `n-nav${isActive ? ' on' : ''}`}><InboxIcon />{unread > 0 && <span className="n-nav-badge">{unread > 99 ? '99+' : unread}</span>}<span className="n-tip">Inbox{unread ? ` · ${unread} unread` : ''}</span></NavLink>
                 {manages && <NavLink to="/reviews" className={({ isActive }) => `n-nav${isActive ? ' on' : ''}`}><CheckBadgeIcon />{waiting > 0 && <span className="n-nav-badge">{waiting > 99 ? '99+' : waiting}</span>}<span className="n-tip">Reviews{waiting ? ` · ${waiting} waiting` : ''}</span></NavLink>}
                 <NavLink to="/hours" className={({ isActive }) => `n-nav${isActive ? ' on' : ''}`}><ClockIcon /><span className="n-tip">Hours</span></NavLink>
+                <NavLink to="/reports" className={({ isActive }) => `n-nav${isActive ? ' on' : ''}`}><ChartBarIcon /><span className="n-tip">Reports</span></NavLink>
                 {manages && <NavLink to="/people" className={({ isActive }) => `n-nav${isActive ? ' on' : ''}`}><UsersIcon /><span className="n-tip">People</span></NavLink>}
                 {manages && <NavLink to="/projects" className={({ isActive }) => `n-nav${isActive ? ' on' : ''}`}><FolderIcon /><span className="n-tip">Projects</span></NavLink>}
                 {me.consoleRole === 'admin' && <NavLink to="/settings" className={({ isActive }) => `n-nav${isActive ? ' on' : ''}`}><Cog6ToothIcon /><span className="n-tip">Settings</span></NavLink>}
@@ -153,6 +155,7 @@ function Shell() {
                 <Route path="/tasks/:id" element={<Task me={me} />} />
                 <Route path="/inbox" element={<Inbox />} />
                 <Route path="/hours" element={<Hours me={me} />} />
+                <Route path="/reports" element={<Reports me={me} />} />
                 {manages && <Route path="/people" element={<People />} />}
                 {manages && <Route path="/projects" element={<Projects />} />}
                 {manages && <Route path="/reviews" element={<Reviews />} />}

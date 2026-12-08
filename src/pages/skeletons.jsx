@@ -63,3 +63,27 @@ export const HoursSkel = () => (
     <div className="n-card cc-skel-list">{Array.from({ length: 3 }, (_, i) => <div key={i} className="cc-skel-row"><Skel w={58} h={12} /><Skel w="40%" h={12} /><Skel w={60} h={12} /><Skel w={60} h={12} /></div>)}</div>
   </div>
 );
+
+/* Reports (Phase 5): the band, the weekly columns, the two half cards, the ranking — or the table */
+export const ReportsSkel = ({ table = false }) => (table ? <SkelTable rows={8} cols={8} /> : (
+  <div role="status" aria-label="Loading the reports" className="cc-stack">
+    <Band n={4} />
+    <div className="n-card"><Skel w={150} h={11} /><div className="cc-skel-cols">{Array.from({ length: 12 }, (_, i) => <Skel key={i} w="100%" h={40 + ((i * 37) % 120)} r={6} />)}</div></div>
+    <div className="cc-pair">
+      <div className="n-card"><Skel w={190} h={11} /><div className="cc-skel-cols short">{Array.from({ length: 6 }, (_, i) => <Skel key={i} w="100%" h={30 + ((i * 53) % 110)} r={6} />)}</div></div>
+      <div className="n-card cc-skel-donut"><Skel w={150} h={11} /><Skel w={150} h={150} r={999} style={{ margin: '24px auto 10px' }} /></div>
+    </div>
+    <div className="n-card cc-skel-list">{Array.from({ length: 4 }, (_, i) => <div key={i} className="cc-skel-row"><Skel w={140} h={12} /><Skel w="50%" h={10} /><Skel w={36} h={12} /></div>)}</div>
+  </div>
+));
+
+/* A freelancer's home (Phase 5): five tiles, the due list, two half cards */
+export const MyHomeSkel = () => (
+  <div role="status" aria-label="Loading your work" className="cc-stack">
+    <Band n={5} />
+    <div className="n-card cc-skel-list">{Array.from({ length: 4 }, (_, i) => <div key={i} className="cc-skel-row"><Skel w={58} h={12} /><Skel w="46%" h={12} /><Skel w={70} h={18} r={9} /></div>)}</div>
+    <div className="cc-pair">
+      {[0, 1].map((c) => <div key={c} className="n-card cc-skel-list">{Array.from({ length: 2 }, (_, i) => <div key={i} className="cc-skel-row"><Skel w={58} h={12} /><Skel w="60%" h={12} /></div>)}</div>)}
+    </div>
+  </div>
+);
