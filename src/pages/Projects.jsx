@@ -3,7 +3,8 @@
    name, client, dates, status and the project managers — read live from where it lives. */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../api.js';
-import { Badge, Empty, I, Modal, SkelCards, Toggle, useToast } from '../kit/ui.jsx';
+import { Badge, Empty, HeaderActions, HeaderSlotProvider, I, Modal, PageHeader, SkelCards, Toggle, useToast } from '../kit/ui.jsx';
+import { ProjectsSkel } from './skeletons.jsx';
 import { dayText, useUndo } from '../parts.jsx';
 
 const KIND = { programme: { label: 'Programme', tone: 'b-c' }, engagement: { label: 'Engagement', tone: 'b-o' }, code: { label: 'Internal code', tone: 'b-m' } };
@@ -38,21 +39,22 @@ export default function Projects() {
   const off = (rows || []).filter((p) => !p.active).length;
 
   return (
-    <div className="cc-page">
-      <div className="cc-head">
-        <div>
-          <h1 className="cc-h1">Projects</h1>
-          <p className="cc-lead">{rows ? `${rows.length - off} open${off ? ` · ${off} switched off` : ''}` : 'Reading the projects…'}</p>
+    <HeaderSlotProvider>
+    <div className="n-page">
+      <PageHeader title="Projects" why="A project is where work is handed out: one of your programmes, an engagement or an internal code. Only its name, client, dates, status and PMs are read here — never learners, rosters or allocations." />
+      <HeaderActions>
+        <div className="cc-hfilters">
+          {rows && off > 0 && (
+            <div className="n-seg" role="group" aria-label="Show">
+              {[['on', 'Open'], ['off', 'Switched off'], ['all', 'All']].map(([v, l]) => <button key={v} type="button" className={show === v ? 'on' : ''} onClick={() => setShow(v)}>{l}</button>)}
+            </div>
+          )}
+          <button type="button" className="n-btn" onClick={() => setLinking(true)}>{I.plus}Link a project</button>
         </div>
-        <button type="button" className="n-btn" onClick={() => setLinking(true)}>{I.plus}Link a project</button>
-      </div>
-      {rows && off > 0 && (
-        <div className="n-segf compact cc-show" role="group" aria-label="Show">
-          {[['on', 'Open'], ['off', 'Switched off'], ['all', 'All']].map(([v, l]) => <button key={v} type="button" className={show === v ? 'on' : ''} onClick={() => setShow(v)}>{l}</button>)}
-        </div>
-      )}
+      </HeaderActions>
+      {rows && <p className="cc-note mono">{rows.length - off} open{off ? ` · ${off} switched off` : ''}</p>}
       {err ? <div className="n-card"><Empty icon={I.alert} title="Could not read the projects" hint={err} /></div>
-        : rows === null ? <SkelCards n={6} lines={4} />
+        : rows === null ? <ProjectsSkel />
           : !rows.length ? <div className="n-card"><Empty icon={I.programs} title="No projects yet" hint="Link one of your programmes, an engagement or an internal code, and work can be handed out against it." /></div>
             : !shown.length ? <div className="n-card"><Empty icon={I.programs} title="Nothing here" hint="Every project is in the other list." /></div> : (
               <div className="cc-cards" role="list">
@@ -80,6 +82,7 @@ export default function Projects() {
             )}
       {linking && <Link onClose={() => setLinking(false)} onDone={(d, said) => { setLinking(false); toast(said, { tone: 'success' }); if (d.__undo) offerUndo(d, said); load(); }} />}
     </div>
+    </HeaderSlotProvider>
   );
 }
 

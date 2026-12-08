@@ -126,18 +126,7 @@ export default function Login({ onIn, dark, onTheme, invite = null }) {
       </div>
 
       {/* what the console is for — the loop a task goes round */}
-      <section className="cc-side" aria-label="What Command Console does">
-        <div className="cc-side-in">
-          <Mark lg />
-          <h2>Every task, from brief to approved.</h2>
-          <ol className="cc-flow">
-            <li><b>Pick up the brief</b><span>What to make, for which project, and by when.</span></li>
-            <li><b>Do the work</b><span>Move it along, log the hours, ask about anything unclear.</span></li>
-            <li><b>Submit for review</b><span>Your files and a note go to the project's reviewers.</span></li>
-            <li><b>Approved or revised</b><span>Approved work is done; a revision says exactly what to change.</span></li>
-          </ol>
-        </div>
-      </section>
+      <Tour />
     </main>
   );
 }
@@ -351,3 +340,46 @@ function Accept({ invite, onIn, onBack }) {
     </form>
   );
 }
+
+/* ── the right side: a self-running tour of one task's life, like the suite's own sign-in door —
+   a huge mark behind, a frosted window showing the task at each step, the steps beside it.
+   Illustration only (a made-up task); pauses on hover, still under reduced motion. ── */
+const TOUR = [
+  { b: 'Pick up the brief', s: 'What to make, for which project, and by when.', status: 'Open', tone: 'open', line: 'Assigned to you · due Thu', items: [false, false, false] },
+  { b: 'Do the work', s: 'Move it along, tick the steps, ask about anything unclear.', status: 'In progress', tone: 'prog', line: 'Started today · due Thu', items: [true, true, false] },
+  { b: 'Submit for review', s: "Your files and a note go to the project's reviewers.", status: 'Submitted', tone: 'sub', line: '2 files · 6 h logged', items: [true, true, true] },
+  { b: 'Approved or revised', s: 'Approved work is done; a revision says exactly what to change.', status: 'Approved', tone: 'done', line: 'Approved by the reviewer', items: [true, true, true] },
+];
+function Tour() {
+  const [i, setI] = useState(0);
+  const [hold, setHold] = useState(false);
+  useEffect(() => {
+    if (hold || (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)) return undefined;
+    const t = setTimeout(() => setI((x) => (x + 1) % TOUR.length), 3600);
+    return () => clearTimeout(t);
+  }, [i, hold]);
+  const st = TOUR[i];
+  return (
+    <section className="cc-tour" aria-label="What Command Console does" onMouseEnter={() => setHold(true)} onMouseLeave={() => setHold(false)}>
+      <span className="cc-depth" aria-hidden="true">›_</span>
+      <div className="cc-side-in">
+        <h2>Every task, from brief to approved.</h2>
+        <div className="cc-win" aria-hidden="true">
+          <div className="cc-win-bar"><i /><i /><i /><span>Module 4 lab set</span></div>
+          <div className="cc-win-b" key={i}>
+            <div className="cc-win-top"><span className="mono">CC-104</span><span className={`cc-win-st ${st.tone}`}>{st.status}</span></div>
+            <b className="cc-win-t">Module 4 lab set</b>
+            <span className="cc-win-l">{st.line}</span>
+            <ul>{['Outline', 'Draft the labs', 'Solutions'].map((x, k) => <li key={x} className={st.items[k] ? 'on' : ''}><i />{x}</li>)}</ul>
+          </div>
+        </div>
+        <ol className="cc-flow">
+          {TOUR.map((x, k) => (
+            <li key={x.b} className={k === i ? 'on' : ''}><button type="button" onClick={() => setI(k)}><b>{x.b}</b><span>{x.s}</span></button></li>
+          ))}
+        </ol>
+      </div>
+    </section>
+  );
+}
+

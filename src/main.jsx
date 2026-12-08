@@ -1,24 +1,33 @@
+/* FIRST: the suite's write guard wraps fetch before any app module loads */
+import './installGuard.js';
 import { StrictMode, useCallback, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Navigate, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
-import { FolderIcon, HomeIcon, PowerIcon, UsersIcon } from '@heroicons/react/24/outline';
+import { FolderIcon, HomeIcon, InboxIcon, PowerIcon, RectangleStackIcon, UsersIcon } from '@heroicons/react/24/outline';
 /* the vendored kit (refreshed, never edited), then Command Console's host layer — the accent lives in cc.css */
 import './kit/nexus.css';
 import './kit/rail.css';
 import './kit/appMark.css';
 import './kit/loader.css';
 import './kit/viz.css';
+import './kit/railFlyout.css';
+import './kit/mobile.css';
 import './cc.css';
 import { api, token, whenSignedOut } from './api.js';
 import { AuthContext } from './kit/auth.js';
-import { ToastProvider } from './kit/ui.jsx';
+import { I, ToastProvider } from './kit/ui.jsx';
 import Loader from './kit/Loader.jsx';
+import RailFlyout from './kit/RailFlyout.jsx';
+import WriteStatus from './kit/WriteStatus.jsx';
 import { Mark, UndoProvider } from './parts.jsx';
 import { versionLabel, versionLong } from './version.js';
 import Login from './pages/Login.jsx';
 import Home from './pages/Home.jsx';
 import People from './pages/People.jsx';
 import Projects from './pages/Projects.jsx';
+import Tasks from './pages/Tasks.jsx';
+import Task from './pages/Task.jsx';
+import Inbox from './pages/Inbox.jsx';
 
 const initials = (n) => String(n || '?').split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
 
@@ -62,6 +71,18 @@ function Shell() {
   }, []);
   useEffect(() => { load(); whenSignedOut(() => setMe(null)); }, [load]);
   const signOut = () => { token.clear(); setMe(null); nav('/'); };
+  /* the inbox's unread count on the rail — on load, after any change, on focus, and every minute */
+  const [unread, setUnread] = useState(0);
+  const signedIn = !!(me && !me.error && me.consoleRole && me.enabled);
+  useEffect(() => {
+    if (!signedIn) return undefined;
+    let live = true;
+    const count = () => api('/console/inbox?unread=1&limit=1').then((d) => live && setUnread(d.unread || 0)).catch(() => {});
+    count();
+    const t = setInterval(() => { if (document.visibilityState === 'visible') count(); }, 60000);
+    ['cc:changed', 'cc:inbox', 'focus'].forEach((e) => window.addEventListener(e, count));
+    return () => { live = false; clearInterval(t); ['cc:changed', 'cc:inbox', 'focus'].forEach((e) => window.removeEventListener(e, count)); };
+  }, [signedIn, loc.pathname]);
 
   const cls = `nx3 cc${light ? ' light' : ''}`;
   if (me === undefined) return <div className={cls} style={{ minHeight: '100vh' }}><Loader fullScreen label="Checking your sign-in…" /></div>;
@@ -80,6 +101,7 @@ function Shell() {
       <AuthContext.Provider value={{ user }}>
         <ToastProvider>
           <UndoProvider>
+          <WriteStatus />
           <div className="n-app">
             <aside className="n-sb">
               <div className="n-sb-top">
@@ -88,6 +110,14 @@ function Shell() {
                 </button>
                 <div className="n-sb-div" />
                 <NavLink to="/" end className={({ isActive }) => `n-nav${isActive ? ' on' : ''}`}><HomeIcon /><span className="n-tip">Home</span></NavLink>
+                <RailFlyout label="Tasks" items={[
+                  { key: 'board', label: 'Board', icon: I.grid, to: '/tasks', on: loc.pathname === '/tasks' && !/view=(table|calendar)/.test(loc.search) },
+                  { key: 'table', label: 'Table', icon: I.programs, to: '/tasks?view=table', on: loc.pathname === '/tasks' && /view=table/.test(loc.search) },
+                  { key: 'calendar', label: 'Calendar', icon: I.sched, to: '/tasks?view=calendar', on: loc.pathname === '/tasks' && /view=calendar/.test(loc.search) },
+                ]}>
+                  <NavLink to="/tasks" className={({ isActive }) => `n-nav${isActive ? ' on' : ''}`}><RectangleStackIcon /><span className="n-tip">Tasks</span></NavLink>
+                </RailFlyout>
+                <NavLink to="/inbox" className={({ isActive }) => `n-nav${isActive ? ' on' : ''}`}><InboxIcon />{unread > 0 && <span className="n-nav-badge">{unread > 99 ? '99+' : unread}</span>}<span className="n-tip">Inbox{unread ? ` · ${unread} unread` : ''}</span></NavLink>
                 {manages && <NavLink to="/people" className={({ isActive }) => `n-nav${isActive ? ' on' : ''}`}><UsersIcon /><span className="n-tip">People</span></NavLink>}
                 {manages && <NavLink to="/projects" className={({ isActive }) => `n-nav${isActive ? ' on' : ''}`}><FolderIcon /><span className="n-tip">Projects</span></NavLink>}
               </div>
@@ -108,6 +138,9 @@ function Shell() {
             <div className="n-body">
               <Routes>
                 <Route path="/" element={<Home me={me} />} />
+                <Route path="/tasks" element={<Tasks me={me} />} />
+                <Route path="/tasks/:id" element={<Task me={me} />} />
+                <Route path="/inbox" element={<Inbox />} />
                 {manages && <Route path="/people" element={<People />} />}
                 {manages && <Route path="/projects" element={<Projects />} />}
                 <Route path="*" element={<Navigate to="/" replace />} />

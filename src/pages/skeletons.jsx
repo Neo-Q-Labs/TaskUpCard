@@ -1,0 +1,57 @@
+/* Every page's loading shape, in one place (QLabs v4 §25): the same blocks, in the same order,
+   at the loaded heights — a band of tiles, the board, the table, the task page. */
+import { Skel, SkelCards, SkelTable } from '../kit/ui.jsx';
+
+const Band = ({ n = 4 }) => (
+  <section className={`sv-band c${n}`} aria-hidden="true">
+    {Array.from({ length: n }, (_, i) => (
+      <div key={i} className="n-card sv-tile cc-skel-tile"><Skel w="45%" h={10} /><Skel w={56} h={30} style={{ marginTop: 14 }} /><Skel w="70%" h={10} style={{ marginTop: 12 }} /></div>
+    ))}
+  </section>
+);
+
+export const HomeSkel = ({ tiles = 4 }) => (
+  <div role="status" aria-label="Loading" className="cc-stack">
+    <Band n={tiles} />
+    <div className="n-card cc-skel-list">{Array.from({ length: 4 }, (_, i) => <div key={i} className="cc-skel-row"><Skel w={58} h={12} /><Skel w="46%" h={12} /><Skel w={70} h={18} r={9} /></div>)}</div>
+  </div>
+);
+
+export const BoardSkel = () => (
+  <div className="cc-board" role="status" aria-label="Loading the board">
+    {Array.from({ length: 5 }, (_, c) => (
+      <section key={c} className="cc-col" aria-hidden="true">
+        <header className="cc-col-h"><Skel w={90} h={11} /></header>
+        <div className="cc-col-b">{Array.from({ length: 3 - (c % 2) }, (_, i) => <div key={i} className="cc-tcard"><Skel w={52} h={10} /><Skel w="86%" h={13} style={{ marginTop: 8 }} /><Skel w="54%" h={10} style={{ marginTop: 10 }} /></div>)}</div>
+      </section>
+    ))}
+  </div>
+);
+
+export const TableSkel = () => <SkelTable rows={8} cols={7} />;
+
+export const CalendarSkel = () => (
+  <div className="n-card cc-cal" role="status" aria-label="Loading the calendar">
+    <div className="cc-cal-grid">{Array.from({ length: 35 }, (_, i) => <div key={i} className="cc-cal-d"><Skel w={18} h={10} /></div>)}</div>
+  </div>
+);
+
+export const TaskSkel = () => (
+  <div role="status" aria-label="Loading the task" className="cc-stack">
+    <div className="cc-task-head"><Skel w={70} h={12} /><Skel w="48%" h={24} style={{ marginTop: 10 }} /><Skel w="62%" h={14} style={{ marginTop: 14 }} /></div>
+    <div className="cc-pair">
+      <div className="n-card"><Skel w={110} h={11} /><Skel w="92%" h={12} style={{ marginTop: 14 }} /><Skel w="80%" h={12} style={{ marginTop: 8 }} /><Skel w="66%" h={12} style={{ marginTop: 8 }} /></div>
+      <div className="n-card"><Skel w={110} h={11} /><Skel w="70%" h={12} style={{ marginTop: 14 }} /><Skel w="60%" h={12} style={{ marginTop: 8 }} /></div>
+    </div>
+    <div className="n-card"><Skel w={120} h={11} /><Skel w="96%" h={52} style={{ marginTop: 14 }} /></div>
+  </div>
+);
+
+export const InboxSkel = () => (
+  <div className="n-card cc-skel-list" role="status" aria-label="Loading your inbox">
+    {Array.from({ length: 6 }, (_, i) => <div key={i} className="cc-skel-row"><Skel w={28} h={28} r={8} /><Skel w="58%" h={12} /><Skel w={64} h={10} /></div>)}
+  </div>
+);
+
+export const PeopleSkel = ({ view }) => (view === 'table' ? <SkelTable rows={6} cols={5} /> : <SkelCards n={6} lines={3} />);
+export const ProjectsSkel = () => <SkelCards n={6} lines={3} />;

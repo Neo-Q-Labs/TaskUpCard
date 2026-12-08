@@ -1,40 +1,29 @@
-/* Home (Phase 1, 8 Dec 2026). A freelancer sees their own profile — what they are on file as,
-   and their contract window — and what is coming. Managers and admins see where people and
-   projects stand, with the way in to each. Honest: no figures that do not exist yet. */
+/* Home — answer first (QLabs v4 §18). A band of live figures over the work the caller sees,
+   then the tasks that want attention. A freelancer's band is their own work, and their
+   profile sits below; a manager's band spans the projects they manage. Every tile opens
+   the tasks it counts. Nothing is invented: a figure is a count the server returned. */
 import { useEffect, useState } from 'react';
-import { NavLink } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { api } from '../api.js';
-import { Badge, I, Skel } from '../kit/ui.jsx';
+import { Badge, Empty, HeaderSlotProvider, I, PageHeader, Skel } from '../kit/ui.jsx';
+import { Band, Tile } from '../kit/viz.jsx';
 import { ACCESS, dayText, initialsOf } from '../parts.jsx';
+import { HomeSkel } from './skeletons.jsx';
+import { Assignees } from './Tasks.jsx';
+import { STATUS_OF, PRIORITY_OF, dueWord } from '../taskModel.js';
 
-const COMING = {
-  freelancer: [
-    ['Phase 2', 'Your tasks', 'Everything assigned to you — what to make, for which project, by when.'],
-    ['Phase 3', 'Submit for review', 'Send your files and a note; see what the reviewers say.'],
-    ['Phase 4', 'Hours and files', 'Log your time and keep every deliverable with its task.'],
-  ],
-  manager: [
-    ['Phase 2', 'Tasks', 'Assign, track and move work on a board, a table or a calendar.'],
-    ['Phase 3', 'Review queue', 'Approve or send back submissions — one at a time or in bulk.'],
-    ['Phase 4', 'Hours and files', 'Each freelancer’s week, and every deliverable kept with its task.'],
-  ],
-  admin: [
-    ['Phase 2', 'Tasks', 'Assign, track and move work on a board, a table or a calendar.'],
-    ['Phase 3', 'Review queue', 'Everything submitted, oldest first.'],
-    ['Phase 5', 'Reports and settings', 'Throughput, time in review, on-time delivery — and the console’s own rules.'],
-  ],
-};
-const ROLE_WORD = { admin: 'Admin', manager: 'Manager', freelancer: 'Freelancer' };
+const n = (x) => (x === 1 ? '1 task' : `${x} tasks`);
 
 function Profile() {
   const [p, setP] = useState(undefined);
   useEffect(() => { api('/console/me/profile').then((d) => setP(d.person)).catch(() => setP(null)); }, []);
-  if (p === undefined) return <div className="n-card cc-me"><Skel w="40%" h={18} /><Skel w="70%" h={12} style={{ marginTop: 12 }} /><Skel w="55%" h={12} style={{ marginTop: 8 }} /></div>;
+  if (p === undefined) return <div className="n-card cc-me"><Skel w="40%" h={18} /><Skel w="70%" h={12} style={{ marginTop: 12 }} /></div>;
   if (!p) return null;
   const c = p.contract || {};
-  const window = c.from || c.to ? `${dayText(c.from) || '…'} → ${dayText(c.to) || '…'}` : '';
+  const span = c.from || c.to ? `${dayText(c.from) || '…'} → ${dayText(c.to) || '…'}` : '';
   return (
     <section className="n-card cc-me" aria-label="Your profile">
+      <div className="cc-sec">You, on file</div>
       <header>
         <span className="cc-av lg">{initialsOf(p.name)}</span>
         <span className="cc-pcard-t"><b>{p.name}</b><small className="mono">{p.extId} · {p.email}</small></span>
@@ -42,45 +31,84 @@ function Profile() {
       </header>
       <dl className="cc-facts">
         <dt>Track</dt><dd>{p.track || <span className="n-cs">not set</span>}</dd>
-        <dt>Contract</dt><dd>{c.pay || window ? <span className="mono">{[c.pay && `${c.pay[0].toUpperCase()}${c.pay.slice(1)}`, window].filter(Boolean).join(' · ')}</span> : <span className="n-cs">not on file</span>}</dd>
-        {p.agency ? <><dt>Agency</dt><dd>{p.agency}</dd></> : null}
+        <dt>Contract</dt><dd>{c.pay || span ? <span className="mono">{[c.pay && `${c.pay[0].toUpperCase()}${c.pay.slice(1)}`, span].filter(Boolean).join(' · ')}</span> : <span className="n-cs">not on file</span>}</dd>
       </dl>
       {(p.skills || []).length ? <div className="cc-chips">{p.skills.map((s) => <span key={s} className="cc-chip">{s}</span>)}</div> : null}
-      <p className="n-cs">Something wrong here? Ask the project manager who invited you to correct it.</p>
     </section>
   );
 }
 
 export default function Home({ me }) {
+  const nav = useNavigate();
   const role = me?.consoleRole;
-  const first = String(me?.name || '').split(/\s+/)[0] || 'there';
   const manages = role === 'admin' || role === 'manager';
+  const [s, setS] = useState(null);
+  const [list, setList] = useState(null);
+  const [err, setErr] = useState('');
+  useEffect(() => {
+    let live = true;
+    Promise.all([
+      api('/console/tasks/summary'),
+      api(`/console/tasks?limit=12&status=${encodeURIComponent('open,in_progress,revision,submitted')}${role === 'freelancer' ? '&view=my' : ''}`),
+    ]).then(([sum, l]) => { if (live) { setS(sum); setList(l.tasks); } }).catch((e) => live && setErr(e.message));
+    return () => { live = false; };
+  }, [role]);
+  const first = String(me?.name || '').split(/\s+/)[0] || 'there';
+  const go = (q = '') => nav(`/tasks${q}`);
+  const urgentFirst = (l) => [...(l || [])].sort((a, b) => (b.overdue - a.overdue) || (a.status === 'revision' ? -1 : 0) - (b.status === 'revision' ? -1 : 0) || String(a.dueDate || '9999').localeCompare(String(b.dueDate || '9999')));
   return (
-    <div className="cc-page">
-      <h1 className="cc-h1">Welcome, {first}</h1>
-      <p className="cc-lead">{role === 'freelancer' ? 'This is where your work will live. Nothing has been assigned here yet.'
-        : 'Onboard freelancers and link the projects their work belongs to. Tasks come next.'}</p>
-      <div className="cc-who">
-        <span>Signed in as <b>{me?.name}</b></span>
-        <span>Role here <b>{ROLE_WORD[role] || '—'}</b></span>
+    <HeaderSlotProvider>
+      <div className="n-page">
+        <PageHeader title={`Command Console · ${role === 'freelancer' ? 'Your work' : 'Overview'}`}
+          why={role === 'freelancer' ? `Hello ${first}. These are your tasks — what is due, what came back for changes, and what is late.`
+            : `Hello ${first}. Figures span the projects you manage${role === 'admin' ? ' (every project, as an admin)' : ''}. Each tile opens the tasks it counts.`} />
+        {err ? <div className="n-card"><Empty icon={I.alert} title="Could not read your work" hint={err} /></div>
+          : !s ? <HomeSkel tiles={role === 'freelancer' ? 4 : 5} />
+            : (
+              <>
+                {role === 'freelancer' ? (
+                  <Band cols={4}>
+                    <Tile label="Due this week" info={`Due between today and ${dayText(s.weekEnds)}, not finished.`} value={s.dueWeek} sub={s.dueWeek ? 'open or in progress' : 'nothing due'} onClick={() => go('?view=calendar')} />
+                    <Tile label="Back for changes" info="Sent back by the reviewer — pick it back up." value={s.revision} tone={s.revision ? 'warn' : ''} sub={s.revision ? 'pick them back up' : 'none'} onClick={() => go('?view=board')} />
+                    <Tile label="Late" info="Past their due date and not finished." value={s.overdue} tone={s.overdue ? 'bad' : ''} sub={s.overdue ? 'past the due date' : 'nothing late'} onClick={() => go('?view=table')} />
+                    <Tile label="Not started" info="Assigned to you, still open." value={s.open} sub={`${s.inProgress} in progress`} onClick={() => go('?view=board')} />
+                  </Band>
+                ) : (
+                  <Band cols={5}>
+                    <Tile label="Late" info="Past their due date and not finished, across your projects." value={s.overdue} tone={s.overdue ? 'bad' : ''} sub={s.overdue ? 'past the due date' : 'nothing late'} onClick={() => go('?view=table')} />
+                    <Tile label="Due this week" info={`Due between today and ${dayText(s.weekEnds)}, not finished.`} value={s.dueWeek} sub="open or in progress" onClick={() => go('?view=calendar')} />
+                    <Tile label="In progress" info="Being worked on now." value={s.inProgress} sub={`${s.open} not started`} onClick={() => go('?view=board')} />
+                    <Tile label="Back for changes" info="Sent back for a revision, waiting on the freelancer." value={s.revision} tone={s.revision ? 'warn' : ''} sub="waiting on them" onClick={() => go('?view=board')} />
+                    <Tile label="Done · 30 days" info="Completed in the last 30 days." value={s.done30} sub={s.done30 ? 'completed' : 'none yet'} onClick={() => go('?view=table')} />
+                  </Band>
+                )}
+                <section className="n-card" aria-label="Wants attention">
+                  <div className="cc-sec">{role === 'freelancer' ? 'Your open tasks' : 'Open work, most urgent first'}<button type="button" className="n-xs cc-sec-a" onClick={() => go()}>All tasks {I.chevR}</button></div>
+                  {!list?.length ? (
+                    <Empty icon={I.desk} title={role === 'freelancer' ? 'Nothing assigned to you yet' : 'No open tasks'}
+                      hint={role === 'freelancer' ? 'When a project manager gives you work, it shows here.' : manages ? 'Create tasks from Tasks → New task.' : ''} />
+                  ) : (
+                    <ul className="cc-tlist">
+                      {urgentFirst(list).map((t) => (
+                        <li key={t.id}>
+                          <button type="button" className={`cc-trow${t.overdue ? ' late' : ''}`} onClick={() => nav(`/tasks/${t.id}`)}>
+                            <span className="mono cc-code">{t.code}</span>
+                            <span className="cc-trow-t"><b>{t.title}</b><small>{t.project?.name}</small></span>
+                            <Badge tone={STATUS_OF[t.status].tone}>{STATUS_OF[t.status].label}</Badge>
+                            {t.priority !== 'normal' && <Badge tone={PRIORITY_OF[t.priority].tone}>{PRIORITY_OF[t.priority].label}</Badge>}
+                            {manages && <Assignees people={t.assignees} />}
+                            <span className={`mono cc-due${t.overdue ? ' late' : ''}`}>{dueWord(t.dueDate, t.status) || 'no due date'}</span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </section>
+                {role === 'freelancer' && <Profile />}
+                {s && role !== 'freelancer' && <p className="cc-note">{n(s.open + s.inProgress + s.revision + s.submitted)} open across your projects · counts exclude archived tasks.</p>}
+              </>
+            )}
       </div>
-      {role === 'freelancer' && <Profile />}
-      {manages && (
-        <div className="cc-cards cc-ways" role="list">
-          <NavLink to="/people" className="n-card cc-way" role="listitem">{I.alloc}<b>People</b><span>Onboard a freelancer, resend an invite, or take access away.</span></NavLink>
-          <NavLink to="/projects" className="n-card cc-way" role="listitem">{I.programs}<b>Projects</b><span>Link a programme, an engagement or an internal code.</span></NavLink>
-        </div>
-      )}
-      <div className="cc-sec">Coming next</div>
-      <div className="cc-soon" role="list" aria-label="What is coming">
-        {(COMING[role] || []).map(([phase, title, text]) => (
-          <div key={title} className="n-card" role="listitem">
-            <span className="cc-phase">Coming · {phase}</span>
-            <h3>{title}</h3>
-            <p>{text}</p>
-          </div>
-        ))}
-      </div>
-    </div>
+    </HeaderSlotProvider>
   );
 }

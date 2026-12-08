@@ -4,7 +4,8 @@
    that says exactly what it will create before it does. */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api } from '../api.js';
-import { Badge, DataTable, Empty, Field, I, Input, Modal, SegField, Select, SkelCards, SkelTable, useToast, DateField, ViewStrip } from '../kit/ui.jsx';
+import { Badge, DataTable, Empty, Field, HeaderActions, HeaderSlotProvider, I, Input, Modal, PageHeader, SegField, Select, useToast, DateField } from '../kit/ui.jsx';
+import { PeopleSkel } from './skeletons.jsx';
 import { ACCESS, dayText, initialsOf, useUndo } from '../parts.jsx';
 
 const contractText = (c) => {
@@ -94,18 +95,22 @@ export default function People() {
   const tableRows = useMemo(() => (rows || []).map((p) => ({ ...p, accessWord: ACCESS[p.access].label })), [rows]);
 
   return (
-    <div className="cc-page">
-      <div className="cc-head">
-        <div>
-          <h1 className="cc-h1">People</h1>
-          <p className="cc-lead">{rows ? `${counts.active || 0} active · ${counts.invited || 0} invited · ${rows.length} freelancers in all` : 'Reading the freelancers…'}</p>
+    <HeaderSlotProvider>
+    <div className="n-page">
+      <PageHeader title="People" why="The freelancers who can be given Command Console — every external trainer on file, and where their access stands. Onboarding sends an invite; the account opens their own work and nothing else." />
+      <HeaderActions>
+        <div className="cc-hfilters">
+          {view === 'cards' && <div className="n-search cc-hsearch">{I.search}<input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find by name, id, track or skill" aria-label="Find a freelancer" /></div>}
+          <div className="n-seg" role="group" aria-label="Show people as">
+            <button type="button" className={view === 'cards' ? 'on' : ''} onClick={() => setView('cards')}>{I.grid}Cards</button>
+            <button type="button" className={view === 'table' ? 'on' : ''} onClick={() => setView('table')}>{I.programs}Table</button>
+          </div>
+          <button type="button" className="n-btn" onClick={() => setOnboard({})}>{I.plus}Onboard a freelancer</button>
         </div>
-        <button type="button" className="n-btn" onClick={() => setOnboard({})}>{I.plus}Onboard a freelancer</button>
-      </div>
-      <ViewStrip label="Show people as" value={view} onChange={setView}
-        options={[{ value: 'cards', label: 'Cards', icon: I.grid }, { value: 'table', label: 'Table', icon: I.programs }]} />
+      </HeaderActions>
+      {rows && <p className="cc-note mono">{counts.active || 0} active · {counts.invited || 0} invited · {counts.revoked || 0} removed · {rows.length} freelancers on file</p>}
       {err ? <div className="n-card"><Empty icon={I.alert} title="Could not read the freelancers" hint={err} /></div>
-        : rows === null ? (view === 'cards' ? <SkelCards n={6} lines={3} /> : <SkelTable rows={6} cols={5} />)
+        : rows === null ? <PeopleSkel view={view} />
           : !rows.length ? <div className="n-card"><Empty icon={I.alloc} title="No freelancers yet" hint="Onboard someone new to add their profile and send them an invite." /></div>
             : view === 'table' ? (
               <DataTable viewKey="cc:people" rows={tableRows} rowId={(p) => p.extId} columns={columns} filters={filters}
@@ -116,7 +121,6 @@ export default function People() {
                 ]} pickColumns minWidth={760} />
             ) : (
               <>
-                <div className="n-search cc-find">{I.search}<input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find by name, id, track or skill" aria-label="Find a freelancer" /></div>
                 {!shown.length ? <div className="n-card"><Empty icon={I.search} title="Nobody matches" hint="Try another name, id or skill." /></div> : (
                   <div className="cc-cards" role="list">
                     {shown.map((p) => (
@@ -143,6 +147,7 @@ export default function People() {
       {onboard && <Onboard seed={onboard} people={rows || []} onClose={() => setOnboard(null)}
         onDone={(d, said) => { setOnboard(null); toast(said, { tone: 'success' }); if (d.__undo) offerUndo(d, said); load(); }} />}
     </div>
+    </HeaderSlotProvider>
   );
 }
 

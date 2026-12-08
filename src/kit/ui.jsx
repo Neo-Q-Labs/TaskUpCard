@@ -1,5 +1,4 @@
-/* VENDORED from TVA (Neo-Q-Labs/TVA, src/nexusv3/ui.jsx) so Keystone looks and behaves like Nexus.
-   Imports re-pointed to ./ stand-ins; otherwise unchanged — refresh it from TVA, do not fork it. */
+/* Vendored from TVA src/nexusv3/ui.jsx (refreshed 8 Dec 2026). Imports re-pointed to ./ stand-ins; otherwise unchanged — refresh it from TVA, do not fork it. */
 /* ══════════════════════════════════════════════════════════════════════════
    Nexus v3 — shared UI kit. Every dropdown is searchable (Select); every table
    gets search + sortable headers + optional column filters (DataTable).
@@ -1688,7 +1687,7 @@ export const tableViewKey = (columns) => {
   return `t:${path.slice(0, 80)}:${hashStr(columns.map((c) => c.key).join(','))}`;
 };
 
-export function DataTable({ columns, rows, search = true, searchKeys, filters = [], dateRange = null, onRowClick, empty, emptyHint, initialSort, initialFilters, minWidth, pageSize = 0, pageSizes = [10, 25, 50, 100], toolbar, fixed = false, dense = false, selectable = false, rowId, bulkActions = [], renderExpanded, rowActions, actionsLabel = '', rowClass, pinKey = '', filterState, searchState, searchNode, viewKey, views, viewParam, pickColumns = false }) {
+export function DataTable({ columns, rows, search = true, searchKeys, filters = [], dateRange = null, onRowClick, empty, emptyHint, initialSort, initialFilters, minWidth, pageSize = 0, pageSizes = [10, 25, 50, 100], toolbar, fixed = false, dense = false, selectable = false, rowId, bulkActions = [], renderExpanded, rowActions, actionsLabel = '', rowClass, pinKey = '', filterState, searchState, searchNode, viewKey, viewWhat = 'This table', views, viewParam, pickColumns = false }) {
   /* `searchState` = [query, setter] and `searchNode` let a page bring its own search
      box (one that also suggests filters) while the table keeps doing the matching. */
   const [ownQ, setOwnQ] = useState('');
@@ -1854,7 +1853,7 @@ export function DataTable({ columns, rows, search = true, searchKeys, filters = 
     const pristine = !q && !from && !to && !Object.values(active).some((v) => v && v !== '__all');
     if (saved.value && saved.value !== currentView && pristine && Date.now() - viewT0.current < 2500) applyView(new URLSearchParams(saved.value));
   }, [viewOn, saved.ready]); // eslint-disable-line react-hooks/exhaustive-deps
-  const viewControl = viewOn ? <DefaultView saved={saved} current={currentView} onApply={applyView} what="This table" /> : null;
+  const viewControl = viewOn ? <DefaultView saved={saved} current={currentView} onApply={applyView} what={viewWhat} /> : null;
   /* Riding inside the page's view: an untouched table writes nothing, so the page's
      address stays clean; a value the page puts back (its default, a link) is applied. */
   const baseView = useMemo(() => {
@@ -2505,6 +2504,57 @@ export function SkillWeb({ center = 'Overall', nodes = [], rings = 5, size = 520
           );
         })}
       </svg>
+    </div>
+  );
+}
+
+/* GitHub-style activity heatmap with a timeline selector (30d / 6mo / 1yr) */
+const HEAT_RANGES = [{ id: '30d', label: '30d', weeks: 5 }, { id: '6mo', label: '6mo', weeks: 26 }, { id: '1yr', label: '1yr', weeks: 53 }];
+const HEAT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const hfrac = (x) => { const s = Math.sin(x) * 43758.5453; return s - Math.floor(s); };
+export function Heatmap({ seed = 3, accent = 'green', unit = 'contributions' }) {
+  const [range, setRange] = useState('6mo');
+  const weeks = HEAT_RANGES.find((r) => r.id === range).weeks;
+  const cells = useMemo(() => {
+    const out = [];
+    for (let w = 0; w < weeks; w++) for (let d = 0; d < 7; d++) {
+      const v = hfrac(w * 31.7 + d * 7.3 + seed * 13.1 + 1);
+      const weekend = d === 0 || d === 6;
+      const z = weekend ? 0.68 : 0.36;                 // more empty days on weekends
+      const lvl = v < z ? 0 : v < z + 0.18 ? 1 : v < z + 0.32 ? 2 : v < z + 0.42 ? 3 : 4;
+      out.push(lvl);
+    }
+    return out;
+  }, [weeks, seed]);
+  const total = cells.reduce((a, l) => a + l * 3, 0);
+  const now = 6; // Jul index (mock "today")
+  const labels = [];
+  const stepW = Math.max(1, Math.round(weeks / (range === '30d' ? 1.5 : range === '6mo' ? 6 : 12)));
+  for (let w = 0; w < weeks - 1; w += stepW) {
+    const m = (now - Math.round((weeks - w) / 4.345) + 24) % 12;
+    labels.push({ w, m: HEAT_MONTHS[m] });
+  }
+  const DOW = ['', 'Mon', '', 'Wed', '', 'Fri', ''];
+  return (
+    <div>
+      <div className="n-row n-bt" style={{ marginBottom: 12 }}>
+        <span className="n-ts">{total.toLocaleString()} {unit} · {range === '30d' ? 'last 30 days' : range === '6mo' ? 'last 6 months' : 'last year'}</span>
+        <div className="n-seg">{HEAT_RANGES.map((r) => <button key={r.id} className={range === r.id ? 'on' : ''} onClick={() => setRange(r.id)}>{r.label}</button>)}</div>
+      </div>
+      <div className="n-heat-scroll">
+        <div className="n-heat-body">
+          <div className="n-hdow">{DOW.map((d, i) => <span key={i}>{d}</span>)}</div>
+          <div>
+            <div className={`n-hgrid acc-${accent}`}>{cells.map((lvl, i) => <span key={i} className={`n-cc l${lvl}`} />)}</div>
+            <div className="n-hmonths" style={{ width: weeks * 14 }}>{labels.map((l, i) => <span key={i} style={{ left: l.w * 14 }}>{l.m}</span>)}</div>
+          </div>
+        </div>
+      </div>
+      <div className="n-row" style={{ gap: 6, marginTop: 8, justifyContent: 'flex-end' }}>
+        <span className="n-ts">Less</span>
+        {[0, 1, 2, 3, 4].map((l) => <span key={l} className={`n-cc l${l} acc-${accent}`} />)}
+        <span className="n-ts">More</span>
+      </div>
     </div>
   );
 }

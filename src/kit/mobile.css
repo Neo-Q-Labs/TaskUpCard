@@ -1,0 +1,570 @@
+/* ── TVA — the phone layer ──────────────────────────────────────────────────
+   EVERY rule in this file lives inside `@media (max-width: 600px)`. Nothing
+   here can reach the desktop layout, by construction rather than by care:
+   the file is additive, no existing rule is edited, and it is imported last
+   so it wins ties on specificity rather than needing !important.
+
+   Why 600px. The app already carries 115 media queries, but the smallest
+   breakpoint in the codebase is 520px and only four sit at or below 560px —
+   the mass is at 720/900/1100px. In other words the app was made responsive
+   for a NARROW DESKTOP and a phone falls through every rule. 600px is below
+   the 640px tier (so it never fights an existing rule at the same width) and
+   above every phone in portrait, while tablets at 768 keep the desktop
+   treatment they were designed for.
+
+   A phone in LANDSCAPE (e.g. 844x390) is wider than 600px and so keeps the
+   desktop layout. That is deliberate for now — the dense screens are more
+   usable wide than squeezed — but it is the obvious next thing to revisit.
+
+   Scope note: this is the shell + shared-kit pass. It fixes the primitives
+   that many screens share, so it moves most routes at once. Per-screen work
+   comes after, on the evidence of what is still broken.
+   ───────────────────────────────────────────────────────────────────────── */
+
+@media (max-width: 600px) {
+
+  /* ── 1. Tables scroll inside their own panel ─────────────────────────────
+     `.n-tbl` carries `min-width:560px` and renders ~1000px wide on real data,
+     while every ancestor is `overflow-x: visible`. The table therefore drags
+     the ENTIRE PAGE sideways — measured at 718px of horizontal page scroll on
+     /timesheet/entries and 827px on the matrix. That is the single biggest
+     mobile defect in the app, and it moves the header and nav off-screen too,
+     not just the data.
+
+     Making the table's own wrapper the scroller confines the movement to the
+     panel. `:has(> .n-tbl)` targets whatever element directly wraps the table
+     without needing a new div in the JSX — which matters here, because adding
+     a wrapper would change the desktop DOM and this pass must not. */
+  *:has(> .n-tbl) {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    max-width: 100%;
+  }
+  /* Same treatment for the plain tables the Timesheet screens still use. */
+  *:has(> table:not(.n-tbl)) {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    max-width: 100%;
+  }
+
+  /* A page that still cannot fit its content scrolls its BODY, which slides
+     the chrome away with it. Clamp the page box so overflow is always handled
+     by the panel that owns it. */
+  .n-page {
+    padding: 16px 14px 48px;
+    max-width: 100%;
+  }
+
+  /* Making the wrapper a scroller is not enough on its own. A flex or grid
+     child defaults to `min-width: auto`, which refuses to shrink below its
+     content — so the wrapper grew to fit the 1004px table instead of scrolling
+     it, and the page still slid 487px. This is the same `min-w-0` trap the
+     design system already warns about; it just had never been applied at phone
+     width. Scoped to layout containers rather than `*`, so it cannot disturb
+     the intrinsic sizing the kit relies on elsewhere. */
+  .n-page > *,
+  .n-card,
+  .n-panel,
+  .n-card > *,
+  main > *,
+  .msm main > * {
+    min-width: 0;
+  }
+
+  /* ── 2. The app drawer's controls must be reachable ──────────────────────
+     `.tl-top` is a non-wrapping flex row with 40px side padding; `.tl-actions`
+     measured 395px inside a 390px viewport, overflowing by 143px with NO
+     scrollable ancestor and no page scroll. Theme, settings and LOG OUT were
+     rendered past the right edge with no way to reach them — a phone user
+     could not sign out. Wrapping the row is the whole fix. */
+  body .tl-top {
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 14px 16px;
+  }
+  body .tl-actions {
+    flex-wrap: wrap;
+    gap: 12px;
+    max-width: 100%;
+  }
+  /* The drawer's tiles sat 42px past the edge for the same reason. */
+  body .tl-card {
+    max-width: 100%;
+  }
+
+  /* ── 3. Tap targets ──────────────────────────────────────────────────────
+     Measured 110 controls under 44px on /nexusv3/programs, 63 on
+     /timesheet/entries. 44px is the Apple HIG floor (Material says 48). The
+     rule below raises the HIT AREA without changing the drawn size, so the
+     visual language is untouched and only the touch surface grows. */
+  .ql-rail-btn,
+  .ql-rail-logo,
+  body .tl-theme,
+  body .tl-profile {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  /* Carousel dots measured 6px tall. A pseudo-element pad keeps the dot its
+     designed size while giving the finger something to land on. */
+  body .tl-dot {
+    position: relative;
+  }
+  body .tl-dot::after {
+    content: '';
+    position: absolute;
+    inset: -19px -6px;   /* 6px dot + 38px of pad = 44px of target */
+  }
+
+  /* ── 4. Kit primitives that assume width ─────────────────────────────────
+     Stat rows and modal column grids are authored with fixed px tracks; at
+     390px those tracks overflow rather than reflow. Collapsing them to a
+     single column is the honest phone layout. */
+  .nx3 .n-stats,
+  .nx3 .n-stats.n-4up,
+  .nx3 .n-stats.n-3up,
+  .nx3 .n-stats.n-2up {
+    grid-template-columns: 1fr 1fr;
+  }
+  .nx3 .n-modal .c2,
+  .nx3 .n-modal .c3 {
+    grid-template-columns: 1fr;
+  }
+
+  /* ── 5. The matrix toolbar ───────────────────────────────────────────────
+     The matrix grid itself already scrolls correctly; what dragged the page
+     823px sideways was its FILTER BAR. `.mx-row` is a non-wrapping flex row
+     and each `.n-sel` carries `min-width: 140px`, so four controls plus a
+     search field demanded ~1200px. Wrapping the row and letting the controls
+     size to the column is the whole fix — the grid needed nothing. */
+  .nx3 .mx-row {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .nx3 .mx-row .n-sel,
+  .nx3 .mx-lbl .n-inp {
+    min-width: 0;
+    width: 100%;
+  }
+  .nx3 .mx-lbl {
+    flex: 1 1 140px;
+    min-width: 0;
+  }
+  /* A vertical rule between wrapped rows reads as a stray mark. */
+  .nx3 .mx-sep {
+    display: none;
+  }
+
+  /* `.n-row` is a nowrap flex row; `.n-act` already wraps but measured 573px
+     because a CHILD could not shrink — wrapping a parent does nothing while
+     one of its children sets a floor wider than the viewport. This pairing
+     (wrap the row AND release the children) is the recurring fix in this file. */
+  .nx3 .n-row {
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
+  .nx3 .n-act > *,
+  .nx3 .n-row > * {
+    max-width: 100%;
+  }
+
+  /* The page header is the row that actually sets the floor: `.n-act` wraps
+     already but still measured 573px, because `.n-phead` would not wrap and
+     so never gave it a narrower box to wrap INTO. */
+  .nx3 .n-phead {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .nx3 .n-act {
+    max-width: 100%;
+  }
+  /* `.n-hbar` is an INLINE-flex box: it sizes to its own content and nothing
+     ever hands it a narrower box, so its existing `flex-wrap` can never
+     engage. Making it block-level and bounded lets the wrap do its job. */
+  .nx3 .n-hbar {
+    display: flex;
+    max-width: 100%;
+  }
+
+  /* The matrix's own toolbars. `.mx-nav` (date stepper + range label + export
+     buttons) and `.mx-pair` are plain nowrap flex rows — they were the whole
+     of the matrix's remaining 196px, and they are NOT `.n-hbar`, which is why
+     fixing that one changed nothing here. `.mx-range` additionally carries a
+     172px floor, which on a 390px screen leaves no room beside it. */
+  .nx3 .mx-nav,
+  .nx3 .mx-pair {
+    flex-wrap: wrap;
+    max-width: 100%;
+    gap: 8px;
+  }
+  .nx3 .mx-range {
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+  .nx3 .mx-nav .n-hbar-sep {
+    display: none;
+  }
+  .nx3 .n-df {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  /* `.n-ttip` is a hover tooltip, absolutely positioned, already capped at
+     330px — so clamping its width was pointless; its POSITION is what ran
+     off the edge (x=176 + 330 = 506). It is hover-only, so a touch device
+     never sees it regardless. Hidden, exactly as `.ql-tip` is above. */
+  .nx3 .n-ttip {
+    display: none;
+  }
+
+  /* ── 6. The rail becomes a bottom bar ────────────────────────────────────
+     A 64px fixed column costs 16% of a 390px screen permanently, and the
+     thumb cannot reach the top of it. On a phone the same navigation belongs
+     along the bottom edge.
+
+     The rail is rendered in exactly one place (components/Header.jsx) and the
+     content clears it in exactly two (`main.ml-16` in App.jsx, and Cerebro's
+     own `margin-left:64px`), so the conversion is a contained one: turn the
+     column into a row, drop both offsets, and give the page bottom padding so
+     the bar never covers the last row of content. */
+  .ql-rail {
+    top: auto;
+    bottom: 0;
+    width: 100%;
+    height: auto;
+    flex-direction: row;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 6px 10px;
+    /* The home-indicator strip on a notched phone sits under the bar; without
+       this the last 34px of it swallows the buttons. index.html already sets
+       viewport-fit=cover, which is what makes the inset non-zero. */
+    padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px));
+    border-right: none;
+    border-top: 1px solid var(--border-color);
+    overflow-x: auto;
+    z-index: 60;
+  }
+  .ql-rail-grp {
+    flex-direction: row;
+    width: auto;
+    gap: 4px;
+  }
+  /* A hairline divider drawn for a vertical stack reads as a stray tick in a
+     row, and the 24x1 box collapses to nothing useful anyway. */
+  .ql-rail-div {
+    display: none;
+  }
+  /* Tooltips open to the RIGHT of a column button; from a bottom bar that
+     puts them off-screen, and they are hover-only so a touch device never
+     sees them regardless. */
+  .ql-tip {
+    display: none;
+  }
+
+  /* The rail foot is a vertical stack — a 34x56 theme pill, the avatar, and
+     the version string — measured 36 wide x 125 TALL. In a bottom bar that
+     single element set the whole bar's height and pushed its width past the
+     viewport, which was the entire residual overflow. Laid out as a row it
+     sits on the same line as the nav. */
+  .ql-foot {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    padding-bottom: 0;
+  }
+  /* The theme control is a VERTICAL pill whose knob animates on `top`.
+     Rotating it would mean re-deriving the knob geometry; shrinking it to the
+     bar's height keeps the existing animation exactly as authored. */
+  .ql-foot-theme {
+    height: 44px;
+  }
+  .ql-foot-knob.down {
+    top: 16px;
+  }
+  /* An 8.5px build string is a desktop diagnostic. It cannot be read on a
+     phone and it costs width the nav needs. The stale-build affordance it
+     doubles as is desktop-only for the same reason. */
+  .ql-foot-ver {
+    display: none;
+  }
+
+  /* Drop the offsets the left column needed. `main` is the host shell's
+     Tailwind `ml-16`; Cerebro sets its own. Both are overridden rather than
+     edited, so neither file changes and desktop keeps its column. */
+  main.ml-16 {
+    margin-left: 0;
+    /* 62px bar + 16px breathing room; without the margin the last control
+       sits flush against the bar and reads as cut off. */
+    padding-bottom: calc(78px + env(safe-area-inset-bottom, 0px));
+  }
+  .cerebro-scope .cbr-main,
+  .cerebro-scope > main {
+    margin-left: 0;
+    padding-bottom: calc(78px + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* ── 7. Segmented controls ───────────────────────────────────────────────
+     `.n-seg` is a flex row of nowrap buttons — measured 495px, i.e. 105px
+     past the edge, and it is what actually kept /timesheet/entries scrolling
+     once the table was contained. The fixed-position launcher that appeared
+     to be the culprit was a symptom: with the page overflowing, the layout
+     viewport expands to the content width and every `position:fixed` element
+     resolves `right` against THAT rather than the 390px visual viewport.
+     Remove the overflow and the launcher returns on its own. */
+  .n-seg {
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* ── 9. Trainer Matrix — the phone layout ────────────────────────────────
+     The markup is MatrixCards.jsx (one card per trainer, one proportional
+     strip per window); this is everything it needs to look like the grid it
+     replaces. Colours are inherited: the segments reuse the grid's own
+     `.mx-av/.mx-dp/...` state classes, so the two can never drift apart. */
+  .mxm {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  /* The ruler and every strip are flex rows whose children grow over a ZERO
+     basis, so a segment spanning three days is exactly three ruler ticks wide
+     without either side knowing a pixel value. */
+  .mxm-ruler {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    display: flex;
+    gap: 1px;
+    padding: 6px 2px;
+    margin: 0 -2px;
+    background: var(--bg2);
+    border-bottom: 1px solid var(--brd);
+  }
+  .mxm-rday {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    line-height: 1.1;
+    font-family: var(--sans);
+  }
+  .mxm-rdow { font: 800 8px/1 var(--sans); color: var(--tx3, var(--tx2)); font-style: normal; }
+  .mxm-rnum { font: 600 9px/1 var(--mono); color: var(--tx2); font-style: normal; }
+  .mxm-rmon {
+    font: 800 7.5px/1 var(--sans); color: var(--ac);
+    font-style: normal; text-transform: uppercase; letter-spacing: .04em;
+  }
+  .mxm-rday.now .mxm-rnum,
+  .mxm-rday.now .mxm-rdow { color: var(--ac); }
+
+  .mxm-card {
+    border: 1px solid var(--brd);
+    border-radius: 12px;
+    padding: 10px 10px 8px;
+    background: var(--bg2);
+  }
+  .mxm-card.picked { border-color: var(--ac); }
+
+  .mxm-head { display: flex; align-items: center; gap: 8px; }
+  .mxm-who { display: flex; flex-direction: column; min-width: 0; gap: 1px; }
+  .mxm-nm {
+    background: none; border: 0; padding: 0; text-align: left; cursor: pointer;
+    font: 800 13.5px/1.2 var(--sans); color: var(--tx);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .mxm-meta {
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+    font-size: 10.5px; color: var(--tx2);
+  }
+
+  .mxm-strip {
+    display: flex;
+    gap: 1px;
+    margin-top: 8px;
+    /* The strip is the one element that must never scroll: its whole purpose
+       is that a window fits on screen at once. */
+    width: 100%;
+  }
+  .mxm-seg {
+    flex: 0 1 0;           /* grow is set per-segment from its day span */
+    min-width: 0;
+    height: 30px;
+    border: 0;
+    border-radius: 3px;
+    padding: 0;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+  .mxm-seg.bar { border-radius: 5px; }
+  /* A single day is ~17px wide at twenty days on a 390px screen. The glyph is
+     set small and allowed to disappear rather than wrap or spill — the colour
+     still carries the state, and the merged bars carry the labels. */
+  .mxm-seg .mx-k {
+    font: 800 8.5px/1 var(--sans);
+    letter-spacing: -.02em;
+    padding: 0 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: clip;
+  }
+  .mxm-seg.bar .mx-k { font-size: 9.5px; }
+  .mxm-seg.now { outline: 1.5px solid var(--ac); outline-offset: -1.5px; }
+
+  .mxm-tally {
+    display: flex; flex-wrap: wrap; gap: 4px 10px;
+    margin-top: 8px; font-size: 10.5px; color: var(--tx2);
+  }
+  .mxm-t b { font-family: var(--mono); font-weight: 700; }
+
+  /* The pager above the list is a desktop toolbar; let it wrap rather than
+     set the card column's width. */
+  .nx3 .mx-pager { flex-wrap: wrap; gap: 8px; }
+  .nx3 .mx-wrap { padding: 10px; }
+  /* a matrix day's source lines stack: label over value (4 Dec 2026) */
+  .nx3 .mx-dsrc .mx-dl { flex-direction: column; gap: 2px; }
+  .nx3 .mx-dsrc .mx-dk { flex: none; }
+
+  /* ── 8. The entries footer ───────────────────────────────────────────────
+     A `space-between` flex row holding "N entries found", the export group
+     and the rows-per-page segment. It is styled INLINE, so no stylesheet can
+     reach it without a hook — hence the `ts-foot` classes added in
+     TimesheetTable.jsx. They carry no desktop rules, so desktop renders from
+     exactly the same inline styles it always did.
+
+     Earlier this file set `overflow-wrap: anywhere` here to tame long ids.
+     That was a mistake worth recording: combined with the `min-width: 0`
+     above, flex items were free to shrink to their narrowest possible box and
+     the browser obliged by breaking INSIDE words — "Excel" rendered as five
+     stacked letters. Wrapping the row is the fix; letting words break is not. */
+  .ts-foot {
+    flex-wrap: wrap;
+    gap: 12px;
+    justify-content: flex-start !important;
+  }
+  .ts-foot-export {
+    flex-wrap: wrap;
+  }
+  .ts-foot .n-btn,
+  .ts-foot button {
+    white-space: nowrap;
+  }
+  /* The pagination group is a single 403px-wide flex CHILD. The parent wrapping
+     does nothing for it — a child that cannot shrink still sets the floor — so
+     it has to wrap internally too. */
+  .ts-foot > * {
+    max-width: 100%;
+    flex-wrap: wrap;
+  }
+
+  /* The Ultron launcher is `position: fixed; bottom: 20px`, which now lands on
+     top of the bottom bar. Lifting it clear is a phone-only concern: on
+     desktop the rail is a left column and 20px is correct. `.ql-fab` is a hook
+     added in ChatBot.jsx purely so this rule has something to select — the
+     button keeps its inline styles and renders unchanged on desktop. */
+  .ql-fab {
+    bottom: calc(74px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  /* The programme page's pulse card stacks: health, staffing, window. */
+  .nx3 .n-pulse { grid-template-columns: 1fr; gap: 14px; }
+  .nx3 .n-pulse-sec + .n-pulse-sec { border-left: 0; border-top: 1px solid var(--brd); padding-top: 14px; }
+  .nx3 .n-pulse-hbody { grid-template-columns: 1fr; gap: 12px; }
+  .nx3 .n-ph-body { grid-template-columns: 1fr; gap: 12px; }
+  .nx3 .bo-days { grid-template-columns: repeat(7, minmax(42px, 1fr)); overflow-x: auto; }
+  .nx3 .n-ind-drift { padding-left: 0; }
+
+  /* Day plan — one trainer card to a row, the facts two to a row, the venue under the class. */
+  .nx3 .dp-nav { margin-left: 0; }
+  .nx3 .dp-ctl { flex-wrap: wrap; }
+  .nx3 .dp-sum { grid-template-columns: 1fr 1fr; row-gap: 12px; }
+  .nx3 .dp-sum > span:nth-child(even) { border-left: none; padding-left: 4px; }
+  .nx3 .dp-sum > span:first-child { grid-column: 1 / -1; }
+  .nx3 .dp-groups { grid-template-columns: 1fr; }
+  .nx3 .dp-r { grid-template-columns: 84px minmax(0, 1fr); }
+  .nx3 .dp-v { grid-column: 2; justify-self: start; }
+  .nx3 .dp-foot { flex-wrap: wrap; }
+
+  /* A trainer's day — the time column narrows, the open button goes (the card opens it). */
+  .nx3 .td-item { grid-template-columns: 46px 14px minmax(0, 1fr); }
+  .nx3 .td-gap { grid-template-columns: 46px 14px minmax(0, 1fr); }
+  .nx3 .td-open { display: none; }
+  .nx3 .td-q { grid-template-columns: minmax(0, 1fr) auto; }
+  .nx3 .td-q > span { grid-column: 1; grid-row: 2; }
+
+  /* The lead's team today — the chart scrolls inside its card rather than squeeze. */
+  .nx3 .tm-skel > div { grid-template-columns: 1fr; }
+
+  /* Calendars — the estate's holidays under the client calendars. */
+  .nx3 .cl-grid { grid-template-columns: 1fr; }
+  .nx3 .ci-row { grid-template-columns: auto minmax(0, 1fr) 120px; }
+  .nx3 .ci-row .ci-r { grid-column: 2 / -1; }
+  .nx3 .ci-row .ci-st { grid-column: 2 / -1; justify-content: flex-start; }
+  /* the cover dialog's reason / note / record row stacks */
+  .nx3 .cv-cf { grid-template-columns: 1fr; }
+  /* Allocation cards: the roster row wraps its window and actions under the person */
+  .nx3 .al-roster li { grid-template-columns: minmax(0, 1fr) auto; }
+  .nx3 .al-roster li .al-win { grid-column: 1; }
+  .nx3 .al-bar .n-seg { flex: 1 1 auto; }
+  .nx3 .al-count { margin-left: 0; }
+  /* choosing a trainer: one column, the chosen person under the list, not stuck */
+  .nx3 .rq-cols { grid-template-columns: 1fr; }
+  .nx3 .rq-sel { position: static; }
+  .nx3 .rq-team { margin-left: 0; }
+  .nx3 .rq-btns > .n-btn:last-child { margin-left: 0; flex: 1 1 100%; }
+  /* staffing: the legend wraps */
+  .nx3 .ps-legend { margin-left: 0; flex-wrap: wrap; }
+
+  /* change staffing: the four choices sit two by two */
+  .nx3 .cs-kinds { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .nx3 .cs-whorow { flex-wrap: wrap; }
+  .nx3 .cs-who { flex-basis: 100% !important; }
+  /* approvals: outcomes stack, the decision buttons take a full row */
+  .nx3 .apv-out { grid-template-columns: 1fr; }
+  .nx3 .apv-acts { margin-left: 0; width: 100%; }
+  .nx3 .apv-acts .n-btn { flex: 1; justify-content: center; }
+
+  /* Undo: the rail is a top bar here, so the toast spans the foot of the screen and the
+     buttons drop under the sentence; Recent takes the full width. */
+  .nx3 .nx-undo-toast { left: 12px; right: 12px; bottom: 12px; width: auto; flex-wrap: wrap; }
+  .nx3 .nx-undo-acts { width: 100%; justify-content: flex-end; }
+  .nx3 .nx-rec-row { flex-direction: column; }
+  .nx3 .nx-rec-acts { flex-direction: row; width: 100%; justify-content: flex-end; }
+
+  /* MS Minutes — My time: the four figures two across rather than a tall column of
+     one; the range controls take the full width under the view switch. */
+  .nx3.msm .mm-page .n-stats { grid-template-columns: repeat(2, 1fr) !important; }
+  /* The week canvas keeps a readable day width and scrolls sideways inside its card —
+     seven columns squeezed into a phone are 41px each. */
+  .nx3.msm .mm-canvas-card { overflow-x: auto; }
+  .nx3.msm .mm-canvas { min-width: 640px; }
+  /* The mailbox: one column. The sidebar becomes a row of chips that scrolls sideways;
+     the list, then the message in its place (the 1100px rule already swaps them). */
+  .nx3 .mlx { grid-template-columns: minmax(0, 1fr) !important; height: auto; min-height: 0; }
+  .nx3 .mlx > * { min-width: 0; }
+  .nx3 .mlx-side { flex-direction: row; align-items: center; gap: 6px; overflow-x: auto; padding: 10px; border-right: 0; border-bottom: 1px solid var(--brd); }
+  .nx3 .mlx-sec, .nx3 .mlx-allow { display: none; }
+  .nx3 .mlx-si, .nx3 .mlx-new { flex: none; width: auto; margin: 0; white-space: nowrap; }
+  .nx3 .mlx-list { max-height: 70vh; }
+  .nx3 .mlx-compose { position: fixed; left: 8px; right: 8px; bottom: 8px; width: auto; }
+  /* the Notifications folder: one card per row, the two switch columns narrower */
+  .nx3 .mlx-pane { grid-column: 1 / -1; padding: 12px; }
+  .nx3 .mlx-nt-dev-act { width: 100%; justify-content: flex-end; flex-wrap: wrap; }
+  .nx3 .mlx-nt-cols { grid-template-columns: repeat(2, 58px); }
+  .nx3 .mlx-nt-cols svg { display: none; }
+  .nx3 .mlx-nt-row { grid-template-columns: minmax(0, 1fr) 58px 58px; padding: 10px 12px; }
+  .nx3 .mlx-nt-hd { padding: 10px 12px; flex-wrap: wrap; }
+  /* Reports: the four answers two by two; the flow scrolls inside its card */
+  .nx3.msm .rp-head { grid-template-columns: 1fr 1fr; }
+  .nx3.msm .rp-h { padding: 16px; border-bottom: 1px solid var(--brd); }
+  .nx3.msm .rp-h:nth-child(2n) { border-right: 0; }
+  .nx3.msm .rp-h-v { font-size: 26px; }
+  .nx3.msm .rp-card { padding: 16px; }
+  .nx3.msm .rp-flow-box { overflow-x: auto; }
+  .nx3 .apv-hd { flex-wrap: wrap; }
+}
