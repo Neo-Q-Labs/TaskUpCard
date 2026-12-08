@@ -588,3 +588,40 @@
 .cc-otr-r.low { color: var(--warn); }
 .nx3.light .cc-otr-r.low { color: #a16207; }
 @media (max-width: 600px) { .cc-otr li { grid-template-columns: minmax(0, 1fr) 48px; } .cc-otr-sq { grid-column: 1 / -1; grid-row: 2; } }
+
+/* ── Settings → Import (Phase 6) ──────────────────────────────────────────────────── */
+.cc-was { margin-left: 2px; }
+.cc-imp { display: flex; flex-direction: column; gap: 14px; }
+.cc-imp > .n-card { margin: 0; }
+.cc-imp-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; counter-reset: st; }
+.cc-imp-steps li { counter-increment: st; position: relative; padding: 12px 14px 12px 46px; border-radius: 12px; border: 1px solid var(--brd); background: var(--bg2); display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.cc-imp-steps li::before { content: counter(st); position: absolute; left: 14px; top: 12px; width: 22px; height: 22px; border-radius: 999px; display: grid; place-items: center;
+  font: 800 11px var(--mono); color: var(--tx3); border: 1px solid var(--brd); background: var(--bg3); }
+.cc-imp-steps li b { font-size: 12.5px; color: var(--tx); }
+.cc-imp-steps li span { font-size: 11.5px; color: var(--tx2); line-height: 1.5; }
+.cc-imp-steps li.on { border-color: rgba(37, 99, 235, .45); background: rgba(37, 99, 235, .08); }
+.cc-imp-steps li.on::before { color: #fff; background: var(--ac); border-color: var(--ac); }
+.cc-imp-steps li.done::before { content: '✓'; color: var(--ok, #22d3a5); border-color: rgba(34, 211, 165, .45); background: rgba(34, 211, 165, .1); }
+.cc-imp-file { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.cc-imp-file-t { display: flex; flex-direction: column; gap: 2px; flex: 1 1 260px; min-width: 0; }
+.cc-imp-file-t b { font-size: 13px; color: var(--tx); overflow-wrap: anywhere; }
+.cc-sec small { text-transform: none; letter-spacing: 0; font-weight: 600; }
+.cc-imp-tbl td { vertical-align: top; }
+.cc-imp-tbl td .n-cs.mono { margin-top: 2px; }
+.cc-imp-sub { display: block; margin-top: 5px; }
+.cc-imp-opts { display: flex; gap: 22px; flex-wrap: wrap; margin-top: 14px; }
+.cc-imp-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; }
+.cc-imp-h { font: 800 10.5px var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--tx3); margin-bottom: 8px; }
+.cc-imp-list { list-style: none; margin: 0 0 8px; padding: 0; }
+.cc-imp-list li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--brd); font-size: 12.5px; color: var(--tx2); }
+.cc-imp-list li:last-child { border-bottom: 0; }
+.cc-imp-list li b { color: var(--tx); text-align: right; overflow-wrap: anywhere; }
+.cc-imp-go { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.cc-imp-go > .n-note, .cc-imp-go > p { margin: 0; flex: 1 1 380px; }
+.cc-imp-done { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; border-color: rgba(34, 211, 165, .4); }
+.cc-imp-done > div:first-child { display: flex; flex-direction: column; gap: 4px; }
+.cc-imp-done .cc-set-row { margin: 0; }
+@media (max-width: 600px) {
+  .cc-imp-steps { grid-template-columns: 1fr 1fr; }
+  .cc-imp-grid { grid-template-columns: 1fr; }
+}

@@ -2,14 +2,39 @@
    (Phase 3). Every workflow rule is an admin setting; the defaults are today's behaviour. The
    on/off switch for the whole console is not here — it stays with the people who run the platform. */
 import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { api } from '../api.js';
-import { Empty, Field, HeaderSlotProvider, I, Input, PageHeader, Skel, TimeField, Toggle, useToast } from '../kit/ui.jsx';
+import { Empty, Field, HeaderSlotProvider, I, Input, ModuleSwitch, PageHeader, Skel, TimeField, Toggle, useToast } from '../kit/ui.jsx';
+import Import from './Import.jsx';
 import { PushControl } from '../push.jsx';
 import { storageStatus } from '../files.jsx';
 
+/* Phase 6: Settings · Import — the view switch is the heading */
+const VIEWS = [
+  { value: 'settings', label: 'Settings', sub: 'Notifications, reminders, files and hours', icon: I.gear },
+  { value: 'import', label: 'Import', sub: 'Move work across from TaskUpCard', icon: I.download },
+];
 const CH = [{ key: 'inapp', label: 'In the app' }, { key: 'push', label: 'Browser' }, { key: 'mail', label: 'Mail' }];
 
 export default function Settings() {
+  const [params, setParams] = useSearchParams();
+  const view = params.get('view') === 'import' ? 'import' : 'settings';
+  const setView = (v) => setParams((p) => { const nx = new URLSearchParams(p); if (v === 'import') nx.set('view', v); else nx.delete('view'); return nx; }, { replace: true });
+  const heading = <ModuleSwitch label="Show" options={VIEWS} value={view} onChange={setView} />;
+  if (view === 'import') {
+    return (
+      <HeaderSlotProvider>
+        <div className="n-page">
+          <PageHeader title={heading} why="Moves TaskUpCard’s projects, tasks, comments and hours into Command Console. The dry run writes nothing; the move is one action with one undo, re-running it never doubles anything, and nobody is notified about moved history." />
+          <Import />
+        </div>
+      </HeaderSlotProvider>
+    );
+  }
+  return <SettingsView heading={heading} />;
+}
+
+function SettingsView({ heading }) {
   const toast = useToast();
   const [d, setD] = useState(null);
   const [draft, setDraft] = useState(null);
@@ -42,7 +67,7 @@ export default function Settings() {
   return (
     <HeaderSlotProvider>
       <div className="n-page">
-        <PageHeader title="Settings" why="Who is told about what, and how. Mail counts against the daily mail allowance, so it is kept for decisions by default; everything else is in the app and in the browser." />
+        <PageHeader title={heading} why="Who is told about what, and how. Mail counts against the daily mail allowance, so it is kept for decisions by default; everything else is in the app and in the browser." />
         {err ? <div className="n-card"><Empty icon={I.alert} title="Could not read the settings" hint={err} /></div>
           : !draft ? <div className="n-card"><Skel w="30%" h={14} /><Skel w="90%" h={160} style={{ marginTop: 14 }} /></div> : (
             <>

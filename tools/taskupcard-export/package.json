@@ -1,0 +1,13 @@
+{
+  "name": "taskupcard-export",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Reads the old TaskUpCard database (read-only) and writes one export file for Command Console's import.",
+  "type": "module",
+  "scripts": {
+    "export": "node export.mjs"
+  },
+  "dependencies": {
+    "pg": "^8.13.1"
+  }
+}

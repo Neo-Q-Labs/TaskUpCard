@@ -87,3 +87,13 @@ export const MyHomeSkel = () => (
     </div>
   </div>
 );
+
+/* Settings → Import (Phase 6): the band, the projects table, the people table */
+export const ImportSkel = () => (
+  <div role="status" aria-label="Checking the export" className="cc-stack">
+    <Band n={4} />
+    {[3, 5].map((rows, k) => (
+      <div key={k} className="n-card cc-skel-list"><Skel w={120} h={11} />{Array.from({ length: rows }, (_, i) => <div key={i} className="cc-skel-row"><Skel w="26%" h={12} /><Skel w={40} h={12} /><Skel w="34%" h={30} r={9} /><Skel w={84} h={18} r={9} /></div>)}</div>
+    ))}
+  </div>
+);

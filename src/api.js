@@ -45,6 +45,25 @@ export async function openFile(id) {
   return r;
 }
 
+/* A multipart request (Phase 6: the import's export file). `read` marks a request that changes
+   nothing (the dry run), so the write guard does not cover the screen each time a choice changes. */
+export async function apiForm(path, form, { read = false } = {}) {
+  const t = token.get();
+  let r;
+  try {
+    r = await fetch(`${BASE}/api${path}`, { method: 'POST', headers: t ? { Authorization: `Bearer ${t}` } : {}, body: form, ...(read ? { __guarded: true } : {}) });
+  } catch {
+    const e = new Error('Command Console cannot reach its server right now. Check your connection and try again.'); e.status = 0; throw e;
+  }
+  let data = null;
+  try { data = await r.json(); } catch { /* empty */ }
+  if (r.status === 401) { token.clear(); onSignedOut(); }
+  if (!r.ok) { const e = new Error(data?.message || `The server answered ${r.status}`); e.status = r.status; e.data = data; throw e; }
+  const u = r.headers.get('X-Nx-Undo');
+  if (u && data && typeof data === 'object') Object.defineProperty(data, '__undo', { value: u, enumerable: false });
+  return data;
+}
+
 export async function api(path, { method = 'GET', body } = {}) {
   const t = token.get();
   let r;
