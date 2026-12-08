@@ -12,6 +12,9 @@ export const token = {
 let onSignedOut = () => {};
 export const whenSignedOut = (fn) => { onSignedOut = fn; };
 
+/* Put back one change by its undo id (managers and admins — the change they just made). */
+export const undo = (id) => api(`/nexus/undo/${encodeURIComponent(id)}`, { method: 'POST' });
+
 export async function api(path, { method = 'GET', body } = {}) {
   const t = token.get();
   let r;
@@ -28,5 +31,8 @@ export async function api(path, { method = 'GET', body } = {}) {
   try { data = await r.json(); } catch { /* empty */ }
   if (r.status === 401 && !path.startsWith('/auth/')) { token.clear(); onSignedOut(); }
   if (!r.ok) { const e = new Error(data?.message || `The server answered ${r.status}`); e.status = r.status; e.data = data; throw e; }
+  /* an undoable change says so in a header; it rides on the answer, unseen by JSON */
+  const undo = r.headers.get('X-Nx-Undo');
+  if (undo && data && typeof data === 'object') Object.defineProperty(data, '__undo', { value: undo, enumerable: false });
   return data;
 }

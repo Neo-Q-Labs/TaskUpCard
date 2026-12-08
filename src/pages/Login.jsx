@@ -13,7 +13,7 @@ import { Mark } from '../parts.jsx';
 const Go = ({ busy }) => <span className="cc-go-mark" aria-hidden="true">{busy ? <Loader size="xs" className="cc-on-btn" /> : '›_'}</span>;
 
 
-export default function Login({ onIn, dark, onTheme }) {
+export default function Login({ onIn, dark, onTheme, invite = null }) {
   const uid = useId();
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
@@ -21,7 +21,7 @@ export default function Login({ onIn, dark, onTheme }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);       // { msg, field: 'id' | 'pw' | null }
   const [shake, setShake] = useState(0);
-  const [mode, setMode] = useState('in');         // 'in' | 'reset'
+  const [mode, setMode] = useState(invite ? 'accept' : 'in');   // 'in' | 'reset' | 'accept'
   const [notice, setNotice] = useState('');
   const idRef = useRef(null);
   const pwRef = useRef(null);
@@ -70,7 +70,9 @@ export default function Login({ onIn, dark, onTheme }) {
           </button>
         </div>
 
-        {mode === 'reset' ? (
+        {mode === 'accept' ? (
+          <Accept invite={invite} onIn={onIn} onBack={() => { setMode('in'); try { window.history.replaceState(null, '', '/'); } catch { /* old browser */ } }} />
+        ) : mode === 'reset' ? (
           <Reset initialId={identifier} onDone={(id, msg) => { setMode('in'); setIdentifier(id); setPassword(''); setNotice(msg); }} onBack={() => setMode('in')} />
         ) : (
         <form className={`si-form${shake ? ' shake' : ''}`} onSubmit={onSubmit} noValidate aria-busy={busy || undefined}>
@@ -160,7 +162,8 @@ function Reset({ initialId, onDone, onBack }) {
     if (!id.trim()) { setError('Enter the email or ID on your account.'); return; }
     setBusy(true); setError('');
     try {
-      const r = await api('/auth/forgot-password', { method: 'POST', body: { employeeId: id.trim() } });
+      /* app: 'console' — the code arrives in a Command Console mail */
+      const r = await api('/auth/forgot-password', { method: 'POST', body: { employeeId: id.trim(), app: 'console' } });
       setSent(r.message || 'If that account exists, a code is on its way to its email.');
       setStep('code');
     } catch (x) { setError(x.message || 'Could not send the code. Try again.'); }
@@ -238,6 +241,113 @@ function Reset({ initialId, onDone, onBack }) {
         <button type="button" className="cc-back" onClick={() => { setCode(''); ask(); }} disabled={busy}>Send a new code</button>
         <button type="button" className="cc-back" onClick={onBack}>Back to sign in</button>
       </span>
+    </form>
+  );
+}
+
+/* Accept an invite (Phase 1, 8 Dec 2026): the link in the invite mail opens /accept?email=&code=.
+   Email and code are checked first (so the page can say whose invite it is), then a password is
+   chosen and the person is signed straight in. The rules are the account service's own. */
+const RULES = [
+  ['At least 6 characters', (p) => p.length >= 6],
+  ['A lowercase letter', (p) => /[a-z]/.test(p)],
+  ['A number', (p) => /\d/.test(p)],
+];
+function Accept({ invite, onIn, onBack }) {
+  const uid = useId();
+  const [email, setEmail] = useState(invite?.email || '');
+  const [code, setCode] = useState(invite?.code || '');
+  const [checked, setChecked] = useState(null);     // { name, expiresAt }
+  const [pw, setPw] = useState('');
+  const [pw2, setPw2] = useState('');
+  const [show, setShow] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  const check = async (e) => {
+    e?.preventDefault();
+    if (busy) return;
+    if (!email.trim() || !code.trim()) { setError('Enter the email and the invite code from your mail.'); return; }
+    setBusy(true); setError('');
+    try { setChecked(await api('/console/invite/check', { method: 'POST', body: { email: email.trim(), code: code.trim() } })); }
+    catch (x) { setError(x.message || 'That invite did not work.'); }
+    setBusy(false);
+  };
+  useEffect(() => { if (invite?.email && invite?.code) check(); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+
+  const accept = async (e) => {
+    e.preventDefault();
+    if (busy) return;
+    const miss = RULES.find(([, ok]) => !ok(pw));
+    if (miss) { setError(`Your password needs: ${miss[0].toLowerCase()}.`); return; }
+    if (pw !== pw2) { setError('The two passwords do not match.'); return; }
+    setBusy(true); setError('');
+    try {
+      const r = await api('/console/invite/accept', { method: 'POST', body: { email: email.trim(), code: code.trim(), password: pw } });
+      token.set(r.token);
+      try { window.history.replaceState(null, '', '/'); } catch { /* old browser */ }
+      onIn(await api('/console/whoami'));
+    } catch (x) { setError(x.message || 'Could not set the password.'); setBusy(false); }
+  };
+  const day = (d) => (d ? new Date(d).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '');
+  const err = error && <p className="si-err" role="alert"><CircleAlert className="ic" aria-hidden="true" />{error}</p>;
+
+  if (!checked) {
+    return (
+      <form className="si-form" onSubmit={check} noValidate aria-busy={busy || undefined}>
+        <h1>Accept your invite</h1>
+        <p className="si-lead">Enter the email the invite was sent to and the code in it.</p>
+        <div className="si-fld">
+          <label htmlFor={`${uid}-em`}>Email</label>
+          <span className="si-in"><IdCard className="ic" aria-hidden="true" />
+            <input id={`${uid}-em`} type="email" autoComplete="username" autoCapitalize="none" spellCheck={false} placeholder="you@example.com"
+              value={email} onChange={(e) => { setEmail(e.target.value); setError(''); }} disabled={busy} autoFocus={!email} />
+          </span>
+        </div>
+        <div className="si-fld">
+          <label htmlFor={`${uid}-cd`}>Invite code</label>
+          <span className="si-in"><KeyRound className="ic" aria-hidden="true" />
+            <input id={`${uid}-cd`} type="text" autoComplete="one-time-code" autoCapitalize="characters" spellCheck={false} maxLength={8} placeholder="8 characters"
+              className="mono" value={code} onChange={(e) => { setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '')); setError(''); }} disabled={busy} />
+          </span>
+        </div>
+        {err}
+        <button type="submit" className={`si-go cc-go${busy ? ' busy' : ''}`} disabled={busy}>
+          <Go busy={busy} /><span className="si-go-lbl">{busy ? 'Checking…' : 'Check the invite'}</span>
+        </button>
+        <button type="button" className="cc-back" onClick={onBack}>I already have a password</button>
+      </form>
+    );
+  }
+  return (
+    <form className="si-form" onSubmit={accept} noValidate aria-busy={busy || undefined}>
+      <h1>Welcome, {String(checked.name || '').split(/\s+/)[0] || 'there'}</h1>
+      <p className="si-lead">Choose a password for <b>{checked.email}</b>. This invite is valid until {day(checked.expiresAt)}.</p>
+      <div className="si-fld">
+        <label htmlFor={`${uid}-pw`}>Password</label>
+        <span className="si-in"><Lock className="ic" aria-hidden="true" />
+          <input id={`${uid}-pw`} type={show ? 'text' : 'password'} autoComplete="new-password" placeholder="Choose a password"
+            value={pw} onChange={(e) => { setPw(e.target.value); setError(''); }} disabled={busy} autoFocus />
+          <button type="button" className="si-eye" onClick={() => setShow((v) => !v)} aria-label={show ? 'Hide password' : 'Show password'} aria-pressed={show}>
+            {show ? <EyeOff className="ic" aria-hidden="true" /> : <Eye className="ic" aria-hidden="true" />}
+          </button>
+        </span>
+      </div>
+      <ul className="cc-rules" aria-label="Password rules">
+        {RULES.map(([label, ok]) => <li key={label} className={ok(pw) ? 'ok' : ''}>{label}</li>)}
+      </ul>
+      <div className="si-fld">
+        <label htmlFor={`${uid}-pw2`}>Password, again</label>
+        <span className="si-in"><Lock className="ic" aria-hidden="true" />
+          <input id={`${uid}-pw2`} type={show ? 'text' : 'password'} autoComplete="new-password" placeholder="The same again"
+            value={pw2} onChange={(e) => { setPw2(e.target.value); setError(''); }} disabled={busy} />
+        </span>
+      </div>
+      {err}
+      <button type="submit" className={`si-go cc-go${busy ? ' busy' : ''}`} disabled={busy}>
+        <Go busy={busy} /><span className="si-go-lbl">{busy ? 'Setting it up…' : 'Set password and open'}</span>
+      </button>
+      <button type="button" className="cc-back" onClick={onBack}>Back to sign in</button>
     </form>
   );
 }

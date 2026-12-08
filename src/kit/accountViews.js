@@ -2,7 +2,7 @@
    "Set default" is kept in this browser rather than on the TVA account. */
 import { useCallback, useState } from 'react';
 
-const KEY = (page, me) => `ks_view:${me}:${page}`;
+const KEY = (page, me) => `cc_view:${me}:${page}`;
 const read = (k) => { try { return JSON.parse(localStorage.getItem(k) ?? 'null'); } catch { return null; } };
 
 export function useAccountView(page, me) {

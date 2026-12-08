@@ -1,7 +1,7 @@
 import { StrictMode, useCallback, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { BrowserRouter, Navigate, NavLink, Route, Routes, useNavigate } from 'react-router-dom';
-import { HomeIcon, PowerIcon } from '@heroicons/react/24/outline';
+import { BrowserRouter, Navigate, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import { FolderIcon, HomeIcon, PowerIcon, UsersIcon } from '@heroicons/react/24/outline';
 /* the vendored kit (refreshed, never edited), then Command Console's host layer — the accent lives in cc.css */
 import './kit/nexus.css';
 import './kit/rail.css';
@@ -13,10 +13,12 @@ import { api, token, whenSignedOut } from './api.js';
 import { AuthContext } from './kit/auth.js';
 import { ToastProvider } from './kit/ui.jsx';
 import Loader from './kit/Loader.jsx';
-import { Mark } from './parts.jsx';
+import { Mark, UndoProvider } from './parts.jsx';
 import { versionLabel, versionLong } from './version.js';
 import Login from './pages/Login.jsx';
 import Home from './pages/Home.jsx';
+import People from './pages/People.jsx';
+import Projects from './pages/Projects.jsx';
 
 const initials = (n) => String(n || '?').split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
 
@@ -41,6 +43,11 @@ function Gate({ cls, title, text, onSignOut, onRetry }) {
 
 function Shell() {
   const nav = useNavigate();
+  const loc = useLocation();
+  /* /accept?email=&code= — the invite link; works signed out (it is how a freelancer first gets in) */
+  const invite = loc.pathname === '/accept'
+    ? (() => { const p = new URLSearchParams(loc.search); return { email: p.get('email') || '', code: p.get('code') || '' }; })()
+    : null;
   const [light, setLight] = useState(() => { try { return localStorage.getItem('cc_theme') !== 'dark'; } catch { return true; } });
   useEffect(() => {
     try { localStorage.setItem('cc_theme', light ? 'light' : 'dark'); } catch { /* private window */ }
@@ -58,7 +65,7 @@ function Shell() {
 
   const cls = `nx3 cc${light ? ' light' : ''}`;
   if (me === undefined) return <div className={cls} style={{ minHeight: '100vh' }}><Loader fullScreen label="Checking your sign-in…" /></div>;
-  if (!me) return <Login onIn={setMe} dark={!light} onTheme={() => setLight((x) => !x)} />;
+  if (!me || (invite && me && !me.error && !me.consoleRole)) return <Login onIn={(m) => { setMe(m); nav('/'); }} dark={!light} onTheme={() => setLight((x) => !x)} invite={invite} />;
   if (me.error) return <Gate cls={cls} title="Can't reach Command Console" text={me.error} onRetry={load} onSignOut={signOut} />;
   if (!me.consoleRole) {
     return <Gate cls={cls} title="No access to Command Console" text="Your account isn't set up for Command Console. If you should have access, ask the person who manages your work to add you." onSignOut={signOut} />;
@@ -67,10 +74,12 @@ function Shell() {
     return <Gate cls={cls} title="Command Console is closed for now" text="It hasn't been switched on yet. You'll be able to sign in here as soon as it opens." onRetry={load} onSignOut={signOut} />;
   }
   const user = { name: me.name, employeeId: me.employeeId, email: me.email, consoleRole: me.consoleRole };
+  const manages = me.consoleRole === 'admin' || me.consoleRole === 'manager';
   return (
     <div className={cls}>
       <AuthContext.Provider value={{ user }}>
         <ToastProvider>
+          <UndoProvider>
           <div className="n-app">
             <aside className="n-sb">
               <div className="n-sb-top">
@@ -79,6 +88,8 @@ function Shell() {
                 </button>
                 <div className="n-sb-div" />
                 <NavLink to="/" end className={({ isActive }) => `n-nav${isActive ? ' on' : ''}`}><HomeIcon /><span className="n-tip">Home</span></NavLink>
+                {manages && <NavLink to="/people" className={({ isActive }) => `n-nav${isActive ? ' on' : ''}`}><UsersIcon /><span className="n-tip">People</span></NavLink>}
+                {manages && <NavLink to="/projects" className={({ isActive }) => `n-nav${isActive ? ' on' : ''}`}><FolderIcon /><span className="n-tip">Projects</span></NavLink>}
               </div>
               <div className="n-sb-bot">
                 <div className="ql-foot">
@@ -97,10 +108,13 @@ function Shell() {
             <div className="n-body">
               <Routes>
                 <Route path="/" element={<Home me={me} />} />
+                {manages && <Route path="/people" element={<People />} />}
+                {manages && <Route path="/projects" element={<Projects />} />}
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
             </div>
           </div>
+          </UndoProvider>
         </ToastProvider>
       </AuthContext.Provider>
     </div>
