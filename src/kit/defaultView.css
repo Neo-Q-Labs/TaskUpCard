@@ -1,0 +1,25 @@
+/* ══ Set default · Default · back to default — every table, every app (19 Nov 2026) ══
+   The chip Ms Minutes and Hiring carried, lifted to the suite. Unscoped on purpose so it
+   works in every app shell (Nexus, Ms Minutes, Cerebro, Settings, SkyNet, the older TVA
+   pages); each app's own tokens win where they exist, the suite's base tokens otherwise.
+   Specificity is kept at one class (:where) so an app's scoped rule still overrides it. */
+:where(.mm-dv-set){display:inline-flex;gap:6px;flex:none}
+:where(.mm-dv){display:inline-flex;align-items:center;gap:6px;flex:none;padding:7px 11px;border-radius:10px;
+  border:1px dashed var(--brd,var(--border-color,#252836));background:transparent;
+  color:var(--tx2,var(--text-secondary,#7A8398));font:800 12px var(--sans,'Nunito',sans-serif);
+  cursor:pointer;white-space:nowrap;line-height:1.2;transition:color .15s ease,border-color .15s ease}
+:where(.mm-dv) svg{width:14px;height:14px;flex:none}
+:where(.mm-dv.ico){padding:7px 8px}
+:where(button.mm-dv):hover{color:var(--tx,var(--text-primary,#EEF0F8));border-color:var(--ac-brd,rgba(3,37,189,.30))}
+:where(button.mm-dv):focus-visible{outline:none;box-shadow:0 0 0 3px var(--glow,rgba(3,37,189,.30))}
+:where(.mm-dv.ghost){border-style:solid;border-color:transparent}
+:where(.mm-dv.on){border-style:solid;border-color:var(--ac-brd,rgba(3,37,189,.30));background:var(--ac-dim,rgba(3,37,189,.12));
+  color:var(--ac-fg,var(--ac,var(--accent-text,#C5C9F0)));cursor:default;padding-right:5px}
+:where(.mm-dv-x){display:grid;place-items:center;width:20px;height:20px;padding:0;border:0;border-radius:6px;background:transparent;color:inherit;cursor:pointer;opacity:.7}
+:where(.mm-dv-x):hover{opacity:1;background:color-mix(in srgb,var(--ac,#0325BD) 18%,transparent)}
+:where(.mm-dv-x) svg{width:13px;height:13px}
+/* inside the Nexus pager, whose buttons are 28px squares */
+.n-pager-btns button.mm-dv{width:auto;height:auto;padding:5px 9px;font-size:11.5px;border-style:dashed;background:transparent}
+.n-pager-btns button.mm-dv.ghost{border-color:transparent}
+.n-pager-btns .mm-dv.on{padding:4px 4px 4px 9px;font-size:11.5px}
+.n-pager-btns button.mm-dv-x{width:20px;height:20px;border:0;background:transparent}

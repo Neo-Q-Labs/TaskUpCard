@@ -1,0 +1,39 @@
+/* ══ RailFlyout (RailFlyout.jsx) — prefix rfly- ═════════════════════════════════════════════
+   The rail tooltip grown into a small menu. Its colours are the HOST rail's tokens: the Nexus
+   kit's (--bg3, --brd, --tx, --ac) where the rail is a `.n-sb` inside `.nx3`, else rail.css's
+   (--bg-surface, --border-color, --text-primary, --text-accent) — so it wears each app's accent
+   (Nexus green, Ms Minutes indigo, Settings blue, Cerebro gold) in dark and light alike.
+   No coloured edge: the page you are on is a tint and a dot. */
+.rfly{display:contents}
+/* the flyout replaces the tooltip on a grouped entry — its header says the same name */
+.rfly > * > .n-tip,.rfly > * > .ql-tip{display:none !important}
+
+.rfly-pop{
+  --rf-bg:var(--bg3,var(--bg-surface,#141720));
+  --rf-bd:var(--brd,var(--border-color,#252836));
+  --rf-tx:var(--tx,var(--text-primary,#EEF0F8));
+  --rf-tx2:var(--tx2,var(--text-secondary,#7A8398));
+  --rf-ac:var(--ac-fg,var(--ac,var(--text-accent,#0325BD)));
+  position:fixed;z-index:1200;min-width:208px;max-width:300px;padding:6px;
+  background:var(--rf-bg);color:var(--rf-tx);border:1px solid var(--rf-bd);border-radius:12px;
+  box-shadow:0 14px 34px -12px rgba(0,0,0,.55);font-family:var(--sans,'Nunito',system-ui,sans-serif);
+  animation:rfly-in .14s ease-out;
+}
+/* the hover bridge: an invisible strip over the gap back to the rail */
+.rfly-pop::before{content:'';position:absolute;left:-14px;top:0;bottom:0;width:14px}
+.rfly-h{padding:6px 10px 5px;font-size:10.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--rf-tx2);white-space:nowrap}
+.rfly-i{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:8px;color:var(--rf-tx);text-decoration:none;
+  font-size:13px;font-weight:700;line-height:1.25;outline:none;transition:background .12s}
+.rfly-i:hover,.rfly-i:focus-visible{background:color-mix(in srgb,var(--rf-tx) 8%,transparent)}
+.rfly-i:focus-visible{box-shadow:0 0 0 2px color-mix(in srgb,var(--rf-ac) 55%,transparent)}
+.rfly-i.on{background:color-mix(in srgb,var(--rf-ac) 14%,transparent);color:var(--rf-tx)}
+.rfly-ic{width:16px;height:16px;flex:none;display:inline-grid;place-items:center;color:var(--rf-tx2)}
+.rfly-ic svg{width:16px;height:16px}
+.rfly-i.on .rfly-ic{color:var(--rf-ac)}
+.rfly-l{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rfly-dot{width:6px;height:6px;border-radius:50%;flex:none;background:var(--rf-ac)}
+/* light: a softer shadow, and the accent kept dark enough to read */
+.light .rfly-pop,.rfly-pop:where(.light *){box-shadow:0 12px 28px -12px rgba(15,23,42,.28)}
+@keyframes rfly-in{from{opacity:0;transform:translateX(-4px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.rfly-pop{animation:none}}
+@media (max-width:600px){.rfly-pop{display:none}}

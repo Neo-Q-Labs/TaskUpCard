@@ -1,0 +1,105 @@
+/* ══ Settings' visual band (components/settings/viz.jsx) ══════════════════════════════
+   Prefix `sv-`. Tones: a–e are categorical, ok/warn/bad are status, mute is grey. */
+.nx3{--sv-a:#7b8cff;--sv-b:#22d3a5;--sv-c:#f472b6;--sv-d:#38bdf8;--sv-e:#f59e0b;--sv-mute:#64748b}
+.nx3.light{--sv-a:#3346d3;--sv-b:#0d9488;--sv-c:#db2777;--sv-d:#0284c7;--sv-e:#d97706;--sv-mute:#94a3b8}
+.nx3 .t-a{--sv:var(--sv-a)} .nx3 .t-b{--sv:var(--sv-b)} .nx3 .t-c{--sv:var(--sv-c)} .nx3 .t-d{--sv:var(--sv-d)} .nx3 .t-e{--sv:var(--sv-e)}
+.nx3 .t-ok{--sv:var(--ok,#22d3a5)} .nx3 .t-warn{--sv:var(--warn)} .nx3 .t-bad{--sv:var(--err,#ef4444)} .nx3 .t-mute{--sv:var(--sv-mute)}
+.nx3 .sv-svg{display:block;max-width:none}
+
+/* the band */
+.nx3 .sv-band{display:grid;gap:14px;margin-bottom:18px}
+.nx3 .sv-band.c2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.nx3 .sv-band.c3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.nx3 .sv-band.c4{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (max-width:1100px){.nx3 .sv-band.c3,.nx3 .sv-band.c4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* A tile in the RIGHT half of its band opens its ⓘ to the left. A hidden tooltip still
+   takes layout, so one anchored left of a right-hand tile reached past the container —
+   inside a dialog that is a sideways scrollbar (the weekly coding report, 10 Nov). */
+.nx3 .sv-band.c2 > :nth-child(2n) .n-why .n-ttip,
+.nx3 .sv-band.c3 > :nth-child(3n) .n-why .n-ttip,
+.nx3 .sv-band.c4 > :nth-child(4n) .n-why .n-ttip,
+.nx3 .sv-band.c4 > :nth-child(4n-1) .n-why .n-ttip{left:auto;right:0}
+@media (max-width:1100px){
+  .nx3 .sv-band.c3 > :nth-child(n) .n-why .n-ttip,.nx3 .sv-band.c4 > :nth-child(n) .n-why .n-ttip{left:0;right:auto}
+  .nx3 .sv-band.c3 > :nth-child(2n) .n-why .n-ttip,.nx3 .sv-band.c4 > :nth-child(2n) .n-why .n-ttip{left:auto;right:0}
+}
+.nx3 .sv-tile{position:relative;display:flex;flex-direction:column;gap:3px;min-width:0;padding:16px 18px;text-align:left;color:var(--tx);font:inherit;
+  animation:sv-up .4s cubic-bezier(.2,.8,.25,1) backwards}
+/* the ⓘ's tooltip leaves the tile: no clipping, and the tile it belongs to rises above
+   its neighbours while it is open */
+.nx3 .sv-tile:has(.n-why:hover),.nx3 .sv-tile:has(.n-why:focus-visible){z-index:30}
+.nx3 .sv-band > :nth-child(2){animation-delay:.05s} .nx3 .sv-band > :nth-child(3){animation-delay:.1s} .nx3 .sv-band > :nth-child(4){animation-delay:.15s}
+@keyframes sv-up{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.nx3 .sv-tile.wide{grid-column:span 2}
+.nx3 .sv-tile.click{cursor:pointer;transition:border-color .15s ease,transform .15s ease}
+.nx3 .sv-tile.click:hover{border-color:var(--ac-brd);transform:translateY(-1px)}
+.nx3 .sv-l{display:flex;align-items:center;gap:6px;font:800 10.5px var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--tx3)}
+.nx3 .sv-l .n-why{text-transform:none;letter-spacing:0}
+.nx3 .sv-v{margin-top:2px;font:700 30px/1.05 var(--mono);letter-spacing:-.03em;color:var(--tx)}
+.nx3 .sv-v small{margin-left:4px;font-size:13px;letter-spacing:0;color:var(--tx2)}
+.nx3 .sv-tile.warn .sv-v{color:var(--warn)} .nx3 .sv-tile.bad .sv-v{color:var(--err,#ef4444)}
+/* #eab308 on white fails contrast; light mode takes the deeper amber */
+.nx3.light .sv-tile.warn .sv-v{color:#a16207}
+.nx3 .sv-s{font:600 12px/1.4 var(--sans);color:var(--tx3)}
+.nx3 .sv-draw{margin-top:10px;min-width:0}
+
+/* ranked bars */
+.nx3 .sv-bars{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px}
+.nx3 .sv-bars li > *{display:grid;grid-template-columns:minmax(0,1fr) 38% auto;align-items:center;gap:8px;width:100%;padding:2px 0;border:0;background:transparent;color:var(--tx2);font:600 12px var(--sans);text-align:left}
+.nx3 .sv-bars button{cursor:pointer;border-radius:6px}
+.nx3 .sv-bars button:hover .sv-bl,.nx3 .sv-bars button.on .sv-bl{color:var(--tx)}
+.nx3 .sv-bars button.on .sv-bt i{background:var(--ac-fg,var(--ac))}
+.nx3 .sv-bl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nx3 .sv-bt{height:7px;border-radius:99px;background:var(--bg3);overflow:hidden}
+.nx3 .sv-bt i{display:block;height:100%;border-radius:99px;background:color-mix(in srgb,var(--ac-fg,var(--ac)) 70%,transparent);transform-origin:left;animation:sv-grow .7s cubic-bezier(.2,.8,.25,1) backwards}
+.nx3 .sv-bars .warn .sv-bt i{background:var(--warn)} .nx3 .sv-bars .bad .sv-bt i{background:var(--err,#ef4444)}
+@keyframes sv-grow{from{transform:scaleX(0)}to{transform:none}}
+.nx3 .sv-bars b{font-size:11.5px;color:var(--tx);min-width:28px;text-align:right}
+.nx3 .sv-more{font:600 11px var(--sans);color:var(--tx3)}
+
+/* segments */
+.nx3 .sv-seg{display:flex;flex-direction:column;gap:9px}
+.nx3 .sv-seg-bar{display:flex;gap:2px;height:12px;border-radius:99px;overflow:hidden}
+.nx3 .sv-seg-bar i{display:block;flex-basis:0;min-width:4px;background:var(--sv);transform-origin:left;animation:sv-grow .7s cubic-bezier(.2,.8,.25,1) backwards;transition:opacity .2s ease}
+.nx3 .sv-seg-bar i.dim{opacity:.2}
+.nx3 .sv-seg ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:4px 12px}
+.nx3 .sv-seg li > *{display:inline-flex;align-items:center;gap:6px;padding:2px 4px;border:0;border-radius:6px;background:transparent;color:var(--tx2);font:600 12px var(--sans)}
+.nx3 .sv-seg li button{cursor:pointer}
+.nx3 .sv-seg li button:hover,.nx3 .sv-seg li button.on{color:var(--tx);background:var(--bg3)}
+.nx3 .sv-seg li i{width:9px;height:9px;border-radius:3px;background:var(--sv)}
+.nx3 .sv-seg li b{font-size:11.5px;color:var(--tx)}
+.nx3 .sv-seg li em{font-style:normal;font-size:10.5px;color:var(--tx3)}
+.nx3 .sv-seg li.sv-seg-more{padding:2px 4px;font:600 11.5px var(--sans);color:var(--tx3)}
+
+/* columns */
+.nx3 .sv-cols{display:flex;align-items:flex-end;gap:3px;padding-bottom:16px}
+.nx3 .sv-cols span{position:relative;flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}
+.nx3 .sv-cols i{display:block;width:100%;max-width:26px;border-radius:3px 3px 0 0;background:var(--sv,color-mix(in srgb,var(--ac-fg,var(--ac)) 75%,transparent));transform-origin:bottom;animation:sv-rise .6s cubic-bezier(.2,.8,.25,1) backwards}
+.nx3 .sv-cols span:hover i{filter:brightness(1.25)}
+.nx3 .sv-cols em{position:absolute;bottom:-15px;font:700 9.5px var(--mono);font-style:normal;color:var(--tx3);white-space:nowrap}
+@keyframes sv-rise{from{transform:scaleY(0)}to{transform:none}}
+
+/* ring */
+.nx3 .sv-ring{position:relative;flex:none;display:inline-grid;place-items:center}
+.nx3 .sv-ring svg{position:absolute;inset:0;width:100%;height:100%}
+.nx3 .sv-ring-t{fill:none;stroke:var(--bg3);stroke-width:9}
+.nx3 .sv-ring-f{fill:none;stroke:var(--sv);stroke-width:9;stroke-linecap:round;transition:stroke-dasharray .6s ease}
+.nx3 .sv-ring-c{position:relative;font:800 26px var(--mono);letter-spacing:-.02em;color:var(--tx);text-align:center;line-height:1.05}
+.nx3 .sv-ring-c small{display:block;margin-top:3px;font:800 10px var(--sans);color:var(--tx3);letter-spacing:.06em;text-transform:uppercase}
+
+/* multi-column page bodies */
+.nx3 .sv-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+.nx3 .sv-side{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px;align-items:start}
+.nx3 .sv-three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start}
+@media (max-width:1100px){.nx3 .sv-two,.nx3 .sv-side,.nx3 .sv-three{grid-template-columns:minmax(0,1fr)}}
+
+@media (prefers-reduced-motion:reduce){
+  .nx3 .sv-tile,.nx3 .sv-bt i,.nx3 .sv-seg-bar i,.nx3 .sv-cols i{animation:none}
+}
+
+/* a tile's live mascot (Tile `mascot`): standing in the tile's bottom-right corner, where the
+   band's tall tiles leave room (16 Nov: "bigger, placed strategically"); the tile keeps that
+   corner free below whatever it draws, so a bar or legend is never squeezed */
+.nx3 .sv-tile:has(> .sv-mascot){padding-bottom:94px}
+.nx3 .sv-mascot{position:absolute;right:10px;bottom:8px;width:80px;height:80px;pointer-events:none}
+.nx3 .sv-mascot .msmm-host{width:100%;height:100%;display:block}

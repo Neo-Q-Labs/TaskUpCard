@@ -1,0 +1,72 @@
+/* ══ TVA front door — shared tokens (public page, sign-in, app drawer, privacy) ══════════
+   From the approved round-6 design (docs/design-proposals/tva-public-drawer/round-6). The
+   prototype declared these on :root; here they are SCOPED to `.kss`, the root class each of
+   the four screens renders, so none of them can leak into Nexus, Ms Minutes, CEREBRO or
+   SkyNet, which keep their own --bg / --ink / --surface vocabularies.
+
+   light-dark() drives both themes from one declaration; `color-scheme` on .kss picks the
+   side. The theme comes from shared/theme.js (html.dark / html.light) through useTvxTheme,
+   which sets data-theme on the .kss root — light unless the visitor has chosen dark. */
+.kss {
+  color-scheme: light;
+  --kac: #3B29FA; --kac-2: #6355FC; --kac-ink: light-dark(#1F0BD0, #A59EFF);
+  --msm: #1800AD; --msm-t: light-dark(#1800AD, #7B6BF5);
+  --nex: #0e9d78; --nex-t: light-dark(#0a7d60, #2fd6a6);
+  --sky: #5e17eb; --sky-t: light-dark(#5e17eb, #a073f3);
+  --cer: #C9A00A; --cer-t: light-dark(#8a6a05, #D4AF37);
+  --wes: #d61f1f; --wes-t: light-dark(#c01818, #ff6b6b);
+  --bg: light-dark(#F6F7FB, #0B0D17);
+  --bg-2: light-dark(#FFFFFF, #11142200);
+  --surface: light-dark(#FFFFFF, #141829);
+  --surface-2: light-dark(#F1F3F9, #1B2036);
+  --line: light-dark(#E3E6EF, #262C45);
+  --line-2: light-dark(#D3D8E6, #323A5A);
+  --ink: light-dark(#0F1324, #EEF1FA);
+  --ink-2: light-dark(#4A5170, #A7AECB);
+  --ink-3: light-dark(#7A819D, #6E7594);
+  --shadow: light-dark(0 1px 2px rgb(15 19 36 / .06), 0 1px 2px rgb(0 0 0 / .4));
+  --shadow-lg: light-dark(0 24px 48px -16px rgb(30 58 138 / .18), 0 24px 48px -16px rgb(0 0 0 / .6));
+  --spring: linear(0, .009, .035 2.1%, .141, .281 6.7%, .723 12.9%, .938 16.7%, 1.017, 1.077, 1.121, 1.149 24.3%, 1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%, 1.051 39.6%, 1.017 43.1%, .991, .977 51%, .974 53.8%, .975 57.1%, .997 69.8%, 1.003 76.9%, 1);
+  --ease: cubic-bezier(.2, .7, .1, 1);
+  --font: 'Nunito', system-ui, sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  min-height: 100dvh;
+}
+.kss[data-theme='dark'] { color-scheme: dark; }
+
+.kss *, .kss *::before, .kss *::after { box-sizing: border-box; }
+.kss :where(h1, h2, h3) { text-wrap: balance; margin: 0; }
+.kss :where(p) { text-wrap: pretty; margin: 0; }
+.kss :where(img) { max-width: 100%; display: block; }
+.kss :where(button) { font: inherit; color: inherit; cursor: pointer; }
+.kss :where(a) { color: inherit; }
+.kss .num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+/* Lucide icons render as <svg class="lucide …">; the prototype's .ic size is the default */
+.kss .ic { width: 18px; height: 18px; flex: none; }
+.kss .sr { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* No focus rings on the front-door screens (Karan, 15 Nov: "unwanted focus rings … remove
+   that"). Two sources stacked: this file's own :focus-visible outline (an input always
+   matches it), and @tailwindcss/forms, which paints a ring on every focused input. Both are
+   switched off here; fields keep their own border-colour change while typing. */
+.kss :focus, .kss :focus-visible { outline: none; }
+.kss :where(input, textarea, select):focus,
+.kss :where(input, textarea, select):focus-visible {
+  outline: none; box-shadow: none;
+  --tw-ring-shadow: 0 0 #0000; --tw-ring-offset-shadow: 0 0 #0000; --tw-ring-color: transparent;
+}
+
+/* the per-app marks (shared by every screen) */
+.kss .qlogo { border-radius: 10px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .kss *, .kss *::before, .kss *::after {
+    animation-duration: .01ms !important; animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important; scroll-behavior: auto !important;
+  }
+}

@@ -1,0 +1,110 @@
+/* ══════════════════════════════════════════════════════════════════════════════
+   COMMAND CONSOLE — the host layer over the vendored kit (kit/ is refreshed, never edited).
+
+   THE ACCENT — ONE BLOCK. Cobalt (Karan, 8 Dec 2026). Every accent in the app, the sign-in
+   page and the loader reads these custom properties; to change the colour, change only here.
+   ══════════════════════════════════════════════════════════════════════════════ */
+:root {
+  --cc-main:       #2563EB;                 /* fills: primary buttons, selection, the rail tile */
+  --cc-main-2:     #3B82F6;                 /* the hover / pressed step of a fill */
+  --cc-text-light: #1D4ED8;                 /* accent as text on light surfaces */
+  --cc-text-dark:  #93C5FD;                 /* accent as text on dark surfaces */
+  --cc-glow:       rgba(37, 99, 235, .45);  /* glows and focus halos (from the main) */
+  --cc-glow-soft:  rgba(37, 99, 235, .22);
+  --cc-dim:        rgba(37, 99, 235, .32);  /* tinted fills on dark */
+  --cc-dim-light:  rgba(37, 99, 235, .10);  /* tinted fills on light */
+  --cc-neon:       #2563EB;                 /* the bolt loader: line … */
+  --cc-neon-soft:  #93C5FD;                 /* … its lighter glow tint (keeps the glow visible) … */
+  --cc-neon-core:  #EFF6FF;                 /* … and the near-white hot centre */
+}
+
+/* ── the kit's accent tokens, pointed at the block (deep-accent rules, as the suite's blue hosts) ── */
+.nx3.cc {
+  --ac: var(--cc-main); --ac-deep: var(--cc-text-light);
+  --ac-fg: var(--cc-text-dark);
+  --ac-on: #ffffff;
+  --ac-dim: var(--cc-dim); --ac-brd: color-mix(in srgb, var(--cc-text-dark) 40%, transparent); --glow: var(--cc-glow);
+  min-height: 100vh; background: var(--bg);
+}
+.nx3.cc.light {
+  --ac-fg: var(--cc-text-light);
+  --ac-dim: var(--cc-dim-light); --ac-brd: color-mix(in srgb, var(--cc-main) 30%, transparent); --glow: var(--cc-glow-soft);
+}
+.nx3.cc .n-nav:hover, .nx3.cc .n-nav.on, .nx3.cc .n-title b, .nx3.cc .n-btn.ghost:hover,
+.nx3.cc .n-seg button.on, .nx3.cc .n-tabs button.on, .nx3.cc .n-stat-l svg { color: var(--ac-fg) !important; }
+.nx3.cc .n-nav.on::before { background: var(--ac-fg); }
+.nx3.cc .n-btn:not(.ghost), .nx3.cc .n-av { color: var(--ac-on); }
+.nx3.cc .ql-loader, .cc-si .ql-loader { --neon: var(--cc-neon); --neon-soft: var(--cc-neon-soft); --neon-core: var(--cc-neon-core); }
+
+/* ── ONE focus ring: an accent border with a soft glow on fields; a single outline elsewhere ── */
+:where(input, select, textarea):focus { outline: none; box-shadow: none; }
+.nx3.cc .n-inp:focus, .nx3.cc .n-search:focus-within, .nx3.cc .n-sel-btn:focus-visible {
+  border-color: var(--ac-fg); box-shadow: 0 0 0 3px var(--glow); outline: none;
+}
+.nx3.cc :is(button, a, [tabindex]):focus-visible:not(.n-sel-btn) { outline: 2px solid var(--ac-fg); outline-offset: 2px; }
+
+/* ── the mark: a prompt glyph in a cobalt tile ── */
+.cc-mark { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 11px;
+  background: linear-gradient(150deg, var(--cc-main-2), var(--cc-main)); color: #fff;
+  font: 800 17px/1 'JetBrains Mono', ui-monospace, monospace; letter-spacing: -.06em;
+  box-shadow: 0 6px 16px -6px var(--cc-glow); }
+.cc-mark.lg { width: 56px; height: 56px; border-radius: 15px; font-size: 24px; }
+.cc-mark span { transform: translateY(-1px); }
+.nx3.cc .n-logo { background: none; border: 0; padding: 0; width: auto; height: auto; box-shadow: none; }
+
+/* rail: sign-out neutral at rest, red only on hover */
+.nx3.cc .cc-signout:hover { color: var(--bad) !important; background: rgba(239, 68, 68, .12) !important; }
+
+/* ── pages ── */
+.cc-page { padding: 28px clamp(16px, 3vw, 36px) 60px; max-width: 1100px; }
+.cc-h1 { margin: 0 0 6px; font: 900 26px/1.15 var(--sans); letter-spacing: -.02em; color: var(--tx); }
+.cc-lead { margin: 0 0 22px; font: 600 14px/1.55 var(--sans); color: var(--tx2); max-width: 62ch; }
+.cc-soon { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+.cc-soon .n-card { padding: 18px 18px 16px; display: flex; flex-direction: column; gap: 6px; }
+.cc-soon h3 { margin: 0; font: 800 14.5px var(--sans); color: var(--tx); }
+.cc-soon p { margin: 0; font: 600 13px/1.5 var(--sans); color: var(--tx2); }
+.cc-soon .cc-phase { font: 800 10px var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--ac-fg); }
+.cc-who { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 0 0 22px; font: 600 13px var(--sans); color: var(--tx2); }
+.cc-who b { color: var(--tx); }
+.cc-who .mono { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; }
+
+/* a whole-screen notice: off, no access, could not reach the server */
+.cc-gate { min-height: 100vh; display: grid; place-items: center; padding: 24px 16px; background: var(--bg); }
+.cc-gate-card { width: min(460px, 100%); display: flex; flex-direction: column; align-items: flex-start; gap: 12px;
+  padding: 28px 26px; border: 1px solid var(--brd); border-radius: 16px; background: var(--bg2); }
+.cc-gate-card h1 { margin: 6px 0 0; font: 900 22px/1.2 var(--sans); color: var(--tx); letter-spacing: -.01em; }
+.cc-gate-card p { margin: 0; font: 600 14px/1.55 var(--sans); color: var(--tx2); }
+.cc-gate-card .n-btn { margin-top: 6px; }
+
+/* ── the sign-in page (outside .nx3): the kit's sign-in sheet, wearing cobalt ── */
+.kss-signin.cc-si { --kac: var(--cc-main); --kac-2: var(--cc-main-2); --kac-ink: var(--cc-text-light); }
+.kss-signin.cc-si[data-theme='dark'] { --kac-ink: var(--cc-text-dark); }
+.cc-si .si-brand { display: inline-flex; align-items: center; gap: 10px; font: 900 18px var(--font, Nunito, system-ui, sans-serif); letter-spacing: -.01em; }
+.cc-si .cc-mark { width: 34px; height: 34px; border-radius: 9px; font-size: 14px; }
+.cc-si .cc-link { background: none; border: 0; padding: 0; font: inherit; font-size: 13px; font-weight: 700; color: var(--kac-ink); cursor: pointer; }
+.cc-si .cc-link:hover { text-decoration: underline; }
+.cc-si .cc-back { background: none; border: 0; padding: 6px 0; font: inherit; font-size: 13px; font-weight: 700; color: var(--ink-3); cursor: pointer; justify-self: center; align-self: center; }
+.cc-si .cc-back:hover { color: var(--ink); }
+.cc-si .cc-back:disabled { opacity: .5; cursor: default; }
+.cc-si .cc-reset-row { display: flex; justify-content: space-between; gap: 12px; }
+.cc-si .cc-notice { margin: 0; padding: 10px 12px; border-radius: 10px; font-size: 13px; font-weight: 700; background: color-mix(in srgb, #16a34a 12%, transparent); color: #15803d; }
+.cc-si[data-theme='dark'] .cc-notice { color: #4ade80; }
+.cc-si .cc-go-mark { position: absolute; left: 18px; top: 50%; translate: 0 -50%; width: 22px; height: 22px; display: grid; place-items: center; font: 800 14px 'JetBrains Mono', ui-monospace, monospace; color: #fff; }
+.cc-si .cc-on-btn { --neon: #fff; --neon-soft: #DBEAFE; --neon-core: #fff; }
+.kss-signin.cc-si .si-in:focus-within { border-color: var(--kac-2); box-shadow: 0 0 0 3px var(--cc-glow-soft); }
+.cc-si .cc-side { position: relative; overflow: hidden; min-width: 0; color: #fff; display: flex; align-items: center; padding: clamp(32px, 5vw, 84px);
+  background: radial-gradient(80% 70% at 70% 30%, #3B82F6 0%, #1D4ED8 45%, #0B1F5C 100%); }
+.cc-si .cc-side::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background-image: linear-gradient(rgb(255 255 255 / .06) 1px, transparent 1px), linear-gradient(90deg, rgb(255 255 255 / .06) 1px, transparent 1px);
+  background-size: 40px 40px; mask-image: radial-gradient(70% 70% at 60% 45%, #000, transparent); }
+.cc-si .cc-side-in { position: relative; z-index: 1; max-width: 460px; display: flex; flex-direction: column; gap: 22px; }
+.cc-si .cc-side h2 { margin: 0; font: 800 clamp(28px, 3vw, 38px)/1.1 Nunito, system-ui, sans-serif; letter-spacing: -.02em; text-wrap: balance; }
+.cc-si .cc-flow { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 18px; counter-reset: cc; }
+.cc-si .cc-flow li { position: relative; display: grid; gap: 3px; padding-left: 44px; counter-increment: cc; }
+.cc-si .cc-flow li::before { content: counter(cc); position: absolute; left: 0; top: -1px; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center;
+  font: 800 13px Nunito, system-ui, sans-serif; background: rgb(255 255 255 / .16); border: 1px solid rgb(255 255 255 / .35); }
+.cc-si .cc-flow li:not(:last-child)::after { content: ""; position: absolute; left: 13.5px; top: 30px; bottom: -16px; width: 1px; background: rgb(255 255 255 / .35); }
+.cc-si .cc-flow b { font: 800 15px/1.3 Nunito, system-ui, sans-serif; }
+.cc-si .cc-flow span { font: 600 13.5px/1.5 Nunito, system-ui, sans-serif; color: rgb(255 255 255 / .78); }
+@media (max-width: 1000px) { .cc-si .cc-side { min-height: 420px; } }
+@media (max-width: 600px) { .cc-page { padding: 20px 16px 48px; } .cc-h1 { font-size: 22px; } }

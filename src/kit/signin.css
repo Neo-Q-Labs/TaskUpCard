@@ -1,0 +1,545 @@
+/* ══ TVA sign-in (SignIn.jsx) — from the approved round-6 design ═════════════════════
+   Everything is scoped under .kss-signin (the .kss root SignIn renders), except the
+   lift-off overlay and its snapshot layer, which live on <body> (see launch.js) and are
+   scoped under their own .kss-liftoff / .kss-launch-snap classes.
+
+   Entrance animations are `from {}` keyframes over a final base style, so the frozen
+   launch snapshot (animation: none) shows finished pictures, not empty ones.
+   Mono is for numbers, IDs and timestamps only (.num); labels stay in Nunito. */
+
+/* ── frame: edge to edge, form left, the suite right ─────────────────────────────── */
+.kss-signin {
+  display: grid;
+  grid-template-columns: minmax(440px, .9fr) 1.1fr;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--bg);
+}
+.kss-signin--page { view-transition-name: authcard; }
+.kss-signin--inline { border-top: 1px solid var(--line); }
+
+.kss-signin .si-pane {
+  display: flex; flex-direction: column; min-width: 0;
+  padding: clamp(28px, 4vw, 64px) clamp(28px, 5vw, 88px);
+  background: var(--surface);
+}
+.kss-signin .si-head { display: flex; align-items: center; gap: 12px; }
+.kss-signin .si-brand {
+  display: flex; align-items: center; gap: 10px; text-decoration: none; color: inherit;
+  border-radius: 12px; padding: 4px 10px 4px 4px; margin: -4px 0 0 -4px; transition: background .2s;
+}
+.kss-signin .si-brand:hover { background: var(--surface-2); }
+.kss-signin .si-brand .qlogo { width: 38px; height: 38px; border-radius: 11px; box-shadow: 0 4px 10px -4px rgb(24 0 173 / .5); }
+.kss-signin .si-brand:hover .qlogo { animation: si-wig .6s var(--spring); }
+@keyframes si-wig { 30% { rotate: -12deg; scale: 1.15; } 60% { rotate: 8deg; } }
+.kss-signin .si-brand b { display: block; font-size: 18px; font-weight: 900; line-height: 1; }
+.kss-signin .si-brand small { font-size: 11.5px; color: var(--ink-3); font-weight: 600; }
+.kss-signin .si-theme {
+  margin-left: auto; width: 38px; height: 38px; border-radius: 11px; border: 1px solid var(--line);
+  background: var(--surface); color: var(--ink-2); display: grid; place-items: center; transition: background .2s, color .2s;
+}
+.kss-signin .si-theme:hover { background: var(--surface-2); color: var(--ink); }
+
+/* ── the form ─────────────────────────────────────────────────────────────────────── */
+.kss-signin .si-form { margin: auto 0; max-width: 420px; width: 100%; padding: 28px 0; }
+.kss-signin .si-form.shake { animation: si-shake .42s cubic-bezier(.36, .07, .19, .97); }
+@keyframes si-shake { 20%, 60% { translate: -6px 0; } 40%, 80% { translate: 6px 0; } }
+.kss-signin .si-form h1,
+.kss-signin .si-form .si-h { font-size: clamp(30px, 2.8vw, 40px); font-weight: 900; letter-spacing: -.03em; line-height: 1.05; margin: 0; }
+.kss-signin .si-lead { color: var(--ink-2); margin: 10px 0 26px; line-height: 1.55; }
+
+.kss-signin .si-fld { display: grid; gap: 6px; margin-bottom: 14px; }
+.kss-signin .si-fld label { font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.kss-signin .si-lrow { display: flex; justify-content: space-between; align-items: baseline; }
+.kss-signin .si-lrow a { font-size: 13px; font-weight: 700; color: var(--kac-ink); text-decoration: none; }
+.kss-signin .si-lrow a:hover { text-decoration: underline; }
+.kss-signin .si-in {
+  display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 12px;
+  border: 1px solid var(--line-2); border-radius: 12px; background: var(--bg);
+  transition: border-color .2s, box-shadow .2s, background .2s;
+}
+.kss-signin .si-in:focus-within { border-color: var(--kac-2); box-shadow: none; }
+.kss-signin .si-in.bad, .kss-signin .si-in.bad:focus-within { border-color: var(--si-bad); box-shadow: none; }
+.kss-signin .si-in .ic { color: var(--ink-3); width: 17px; height: 17px; }
+.kss-signin .si-in input { flex: 1; min-width: 0; border: 0; background: none; outline: none; font: 500 15px var(--font); color: var(--ink); }
+.kss-signin .si-in input::placeholder { color: var(--ink-3); }
+.kss-signin .si-in input:disabled { opacity: .7; }
+.kss-signin .si-eye { border: 0; background: none; color: var(--ink-3); display: grid; place-items: center; padding: 4px; border-radius: 6px; }
+.kss-signin .si-eye:hover { color: var(--ink); }
+
+.kss-signin { --si-bad: light-dark(#b42318, #ff8a80); }
+.kss-signin .si-err {
+  display: flex; align-items: flex-start; gap: 8px; margin: 2px 0 10px; padding: 10px 12px; border-radius: 12px;
+  font-size: 13.5px; font-weight: 600; line-height: 1.45; color: var(--si-bad);
+  background: color-mix(in oklab, var(--si-bad) 10%, transparent);
+  animation: si-errin .3s var(--ease);
+}
+.kss-signin .si-err .ic { width: 16px; height: 16px; margin-top: 1px; }
+@keyframes si-errin { from { opacity: 0; translate: 0 -4px; } }
+
+/* the button: Launch TVA, with a Lucide rocket at its right edge */
+.kss-signin .si-go {
+  position: relative; overflow: hidden; isolation: isolate;
+  width: 100%; height: 50px; margin-top: 8px; border: 0; border-radius: 12px;
+  background: var(--kac); color: #fff; font: 800 15px var(--font);
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  box-shadow: 0 14px 28px -14px rgb(30 58 138 / .8);
+  transition: background .2s, scale .35s var(--spring);
+}
+.kss-signin .si-go:hover { background: var(--kac-2); }
+.kss-signin .si-go:active { scale: .98; }
+.kss-signin .si-go:disabled { cursor: progress; }
+/* the sheen that crosses it now and then */
+.kss-signin .si-go::after {
+  content: ""; position: absolute; inset: -2px; z-index: 1; pointer-events: none;
+  background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / .55) 48%, rgb(255 255 255 / .15) 54%, transparent 64%);
+  translate: -120% 0; animation: si-shine 4.2s var(--ease) 1.6s infinite;
+}
+.kss-signin .si-go:hover::after { animation-duration: 1.1s; }
+.kss-signin .si-go.busy::after { animation: none; translate: -120% 0; }
+@keyframes si-shine { 0% { translate: -120% 0; } 35%, 100% { translate: 120% 0; } }
+.kss-signin .si-go-lbl { transition: translate .45s cubic-bezier(.2, .8, .2, 1), opacity .3s; }
+.kss-signin .si-go-rw { position: absolute; right: 20px; top: 50%; width: 22px; height: 22px; translate: 0 -50%; display: grid; place-items: center; }
+.kss-signin .si-go-rkt { width: 20px; height: 20px; rotate: -45deg; position: relative; z-index: 1; transition: translate .35s cubic-bezier(.3, 1.6, .5, 1); }
+.kss-signin .si-go-flame {
+  position: absolute; left: 50%; top: 78%; width: 7px; height: 0; translate: -50% 0; border-radius: 0 0 50% 50%;
+  background: linear-gradient(#fff, #ffd166 30%, #ff7a3d 70%, transparent); filter: blur(.4px); transition: height .3s;
+}
+.kss-signin .si-go:hover:not(:disabled) .si-go-rkt { translate: 0 -3px; }
+.kss-signin .si-go:hover:not(:disabled) .si-go-flame { height: 10px; animation: si-flick .12s steps(2) infinite; }
+@keyframes si-flick { 50% { scale: .8 1.25; } }
+/* step 1, while the request is in flight: the label drops, the rocket centres and shakes */
+.kss-signin .si-go.launching { background: var(--kac-2); }
+.kss-signin .si-go.launching .si-go-lbl { translate: 0 140%; opacity: 0; }
+.kss-signin .si-go.launching .si-go-rw { animation: si-rk-centre .32s cubic-bezier(.5, 0, .3, 1) forwards, si-rk-shake .14s linear .32s infinite; }
+.kss-signin .si-go.launching .si-go-flame { height: 18px; animation: si-flick .08s steps(2) infinite; }
+@keyframes si-rk-centre { to { right: calc(50% - 11px); } }
+@keyframes si-rk-shake {
+  0%, 100% { right: calc(50% - 11px); translate: -1px -50%; }
+  50% { right: calc(50% - 11px); translate: 1px -52%; }
+}
+
+.kss-signin .si-or { display: flex; align-items: center; gap: 12px; color: var(--ink-3); font-size: 12px; font-weight: 600; margin: 22px 0; }
+.kss-signin .si-or::before, .kss-signin .si-or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.kss-signin .si-ext {
+  display: flex; align-items: center; gap: 12px; border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px;
+  text-decoration: none; color: inherit; transition: border-color .2s, translate .35s var(--spring);
+}
+.kss-signin .si-ext:hover { border-color: var(--line-2); translate: 0 -2px; }
+.kss-signin .si-ext img { width: 36px; height: 36px; border-radius: 9px; flex: none; }
+.kss-signin .si-ext b { display: block; font-size: 14px; font-weight: 700; }
+.kss-signin .si-ext span span { font-size: 12.5px; color: var(--ink-3); }
+.kss-signin .si-ext .ic { margin-left: auto; color: var(--ink-3); }
+.kss-signin .si-legal { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12.5px; color: var(--ink-3); font-weight: 600; }
+.kss-signin .si-legal a { text-decoration: none; }
+.kss-signin .si-legal a:hover { color: var(--kac-ink); }
+
+/* ── the suite pane ───────────────────────────────────────────────────────────────── */
+.kss-signin .si-suite {
+  --sc: #0a6e54;
+  position: relative; overflow: hidden; min-width: 0; color: #fff;
+  display: grid; grid-template-rows: auto 1fr auto; gap: clamp(14px, 2.4vh, 26px);
+  padding: clamp(28px, 3.4vw, 52px);
+  background: var(--sc); transition: background .8s var(--ease);
+}
+.kss-signin .si-suite::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(70% 60% at 65% 40%, rgb(255 255 255 / .2), transparent 70%), radial-gradient(60% 50% at 0% 100%, rgb(0 0 0 / .25), transparent 70%);
+}
+.kss-signin .si-suite::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background-image: linear-gradient(rgb(255 255 255 / .07) 1px, transparent 1px), linear-gradient(90deg, rgb(255 255 255 / .07) 1px, transparent 1px);
+  background-size: 36px 36px; mask-image: radial-gradient(70% 70% at 60% 45%, #000, transparent);
+}
+.kss-signin .si-suite > * { position: relative; z-index: 1; min-width: 0; }
+
+/* depth: a big app logo behind the frosted window, half hidden, cropped by the edge */
+.kss-signin .si-suite > .si-depth { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+.kss-signin .si-depth img {
+  position: absolute; width: min(62%, 560px); aspect-ratio: 1; object-fit: contain; right: -9%; top: -7%; opacity: 0;
+  translate: calc(var(--px, 0) * -26px) calc(var(--py, 0) * -18px);
+  filter: drop-shadow(0 40px 60px rgb(0 0 0 / .35)) blur(14px); scale: 1.18; rotate: -8deg;
+  transition: opacity 1s cubic-bezier(.2, .8, .2, 1), scale 1.2s cubic-bezier(.2, .8, .2, 1), rotate 1.2s cubic-bezier(.2, .8, .2, 1), filter 1s, translate .6s ease-out;
+}
+.kss-signin .si-depth img:not([src]) { visibility: hidden; }
+.kss-signin .si-depth img.on { opacity: .34; scale: 1; rotate: 0deg; filter: drop-shadow(0 40px 60px rgb(0 0 0 / .35)) blur(0); }
+.kss-signin .si-depth img.gone { opacity: 0; scale: .82; rotate: 6deg; filter: drop-shadow(0 40px 60px rgb(0 0 0 / .35)) blur(10px); transition-duration: .7s; }
+.kss-signin .si-depth img[data-k="westview"] { width: min(52%, 470px); right: -6%; top: -4%; }
+.kss-signin .si-depth img[data-k="timekeeper"] { width: min(40%, 360px); right: 2%; top: -10%; }
+
+/* top row: the dock + story segments */
+.kss-signin .si-top { display: flex; align-items: center; gap: 16px; }
+.kss-signin .si-segs { display: flex; gap: 6px; flex: 1; }
+/* each segment is a button with a tall hit area; the visible bar is its ::before track */
+.kss-signin .si-segs > button { flex: 1; height: 22px; padding: 0; border: 0; background: none; cursor: pointer; position: relative; display: flex; align-items: center; }
+.kss-signin .si-segs > button::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 4px; translate: 0 -50%; border-radius: 9px; background: rgb(255 255 255 / .25); transition: height .2s var(--ease), background .2s; }
+.kss-signin .si-segs > button:hover::before { height: 7px; background: rgb(255 255 255 / .4); }
+.kss-signin .si-segs i { position: absolute; left: 0; right: 0; top: 50%; height: 4px; translate: 0 -50%; border-radius: 9px; background: #fff; transform-origin: left; transform: scaleX(0); transition: height .2s var(--ease); }
+.kss-signin .si-segs > button:hover i { height: 7px; }
+.kss-signin .si-segs .done i { transform: scaleX(1); }
+.kss-signin .si-segs .on i { transform: scaleX(1); animation: si-seg 4.8s linear both; }
+.kss-signin .si-suite.paused .si-segs .on i { animation-play-state: paused; }
+@keyframes si-seg { from { transform: scaleX(0); } }
+
+/* the frosted window */
+.kss-signin .si-win {
+  align-self: center; border-radius: 20px; overflow: hidden;
+  background: rgb(255 255 255 / .12); border: 1px solid rgb(255 255 255 / .24);
+  box-shadow: 0 40px 80px -40px rgb(0 0 0 / .6), inset 0 1px 0 rgb(255 255 255 / .18);
+  backdrop-filter: blur(22px) saturate(1.35); -webkit-backdrop-filter: blur(22px) saturate(1.35);
+}
+.kss-signin .si-wbar { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 1px solid rgb(255 255 255 / .14); font-size: 12.5px; font-weight: 700; }
+.kss-signin .si-wd { display: flex; gap: 5px; }
+.kss-signin .si-wd i { width: 9px; height: 9px; border-radius: 50%; background: rgb(255 255 255 / .35); }
+.kss-signin .si-wt { display: flex; align-items: center; gap: 8px; opacity: .92; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kss-signin .si-wt img { width: 20px; height: 20px; border-radius: 6px; background: var(--g); padding: 2px; flex: none; }
+.kss-signin .si-wn { margin-left: auto; color: rgb(255 255 255 / .7); font-size: 11.5px; flex: none; }
+.kss-signin .si-wbody { padding: clamp(14px, 2vw, 22px); min-height: clamp(220px, 34vh, 320px); display: grid; }
+.kss-signin .si-wb { display: flex; flex-direction: column; gap: 12px; justify-content: center; min-width: 0; animation: si-wbin .7s cubic-bezier(.2, .8, .2, 1); }
+@keyframes si-wbin { from { opacity: 0; translate: 40px 0; filter: blur(6px); } }
+
+/* the caption the logo flies into */
+.kss-signin .si-cap { display: flex; align-items: flex-start; gap: 18px; }
+.kss-signin .si-lg {
+  flex: none; width: 72px; height: 72px; border-radius: 22px; background: var(--g); display: grid; place-items: center; transform-origin: center;
+  box-shadow: 0 20px 34px -16px rgb(0 0 0 / .6), inset 0 1px 0 rgb(255 255 255 / .3), 0 0 0 5px rgb(255 255 255 / .1);
+}
+.kss-signin .si-lg img { width: 76%; filter: drop-shadow(0 6px 10px rgb(0 0 0 / .3)); }
+.kss-signin .si-ct { min-width: 0; animation: si-capin .6s var(--ease); }
+@keyframes si-capin { from { opacity: 0; translate: 0 14px; } }
+.kss-signin .si-k { font-size: 11.5px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; opacity: .8; }
+.kss-signin .si-ct h3 { font-size: clamp(26px, 2.4vw, 34px); font-weight: 900; letter-spacing: -.03em; margin: 4px 0; }
+.kss-signin .si-ct p { opacity: .9; line-height: 1.5; max-width: 36em; font-size: 15px; }
+.kss-signin .si-ct ul { list-style: none; padding: 0; margin: 10px 0 0; display: flex; gap: 8px; flex-wrap: wrap; }
+.kss-signin .si-ct li { font-size: 12.5px; font-weight: 700; background: rgb(255 255 255 / .14); border: 1px solid rgb(255 255 255 / .18); border-radius: 99px; padding: 5px 11px; }
+
+/* ── mock pieces shared across apps ───────────────────────────────────────────────── */
+.kss-signin .si-mu { font-size: 10px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; opacity: .6; }
+.kss-signin .si-ans { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.kss-signin .si-ans b { font-size: 30px; font-weight: 700; letter-spacing: -.03em; line-height: 1; }
+.kss-signin .si-ans span { font-size: 11.5px; font-weight: 600; opacity: .82; }
+.kss-signin .si-gapline { display: flex; gap: 6px; flex-wrap: wrap; }
+.kss-signin .si-gapline span { font-size: 11.5px; font-weight: 800; border-radius: 99px; padding: 3px 9px; background: rgb(255 255 255 / .16); }
+.kss-signin .si-gapline .ok { background: #7dffcf; color: #04392b; }
+.kss-signin .si-gapline .sh { background: #ffb4b4; color: #5c0a0a; }
+@keyframes si-pop { from { opacity: 0; scale: .8; } }
+@keyframes si-mz { from { opacity: 0; scale: .7; } }
+
+/* Nexus — stat band + Trainer Matrix */
+.kss-signin .si-nstats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.kss-signin .si-nstats span { display: grid; gap: 1px; padding: 8px 10px; border-radius: 12px; background: rgb(255 255 255 / .12); border: 1px solid rgb(255 255 255 / .16); font-size: 11px; font-weight: 700; line-height: 1.2; }
+.kss-signin .si-nstats b { font-size: 22px; font-weight: 700; letter-spacing: -.02em; }
+.kss-signin .si-nstats span.w b { color: #ffd166; }
+.kss-signin .si-mxw { background: var(--surface); color: var(--ink); border-radius: 14px; padding: 10px 12px 12px; box-shadow: 0 16px 34px -18px rgb(0 0 0 / .55); }
+.kss-signin .si-mxh { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; font-size: 9.5px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); }
+.kss-signin .si-mxh > span:first-child { white-space: nowrap; }
+.kss-signin .si-mxk { display: flex; align-items: center; gap: 8px; font-size: 10px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--ink-2); flex-wrap: wrap; justify-content: flex-end; }
+.kss-signin .si-mxk span { display: inline-flex; align-items: center; gap: 4px; }
+.kss-signin .si-mxk i { width: 9px; height: 9px; border-radius: 2px; display: inline-block; }
+.kss-signin .si-mxg { display: grid; grid-template-columns: minmax(84px, 96px) repeat(var(--cols), minmax(0, 1fr)); grid-template-rows: auto repeat(var(--rows), clamp(22px, 3.2vh, 28px)); gap: 2px; }
+.kss-signin .si-mxc0 { font-size: 8.5px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); align-self: end; padding-bottom: 3px; }
+.kss-signin .si-mxd { display: grid; text-align: center; line-height: 1.05; font-size: 10.5px; font-weight: 600; color: var(--ink-2); padding-bottom: 3px; border-bottom: 2px solid transparent; white-space: nowrap; overflow: hidden; }
+.kss-signin .si-mxd em { font-style: normal; font-size: 8px; color: var(--ink-3); }
+.kss-signin .si-mxd.td { color: var(--nex-t); border-bottom-color: var(--nex); }
+.kss-signin .si-mxn { display: flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 800; white-space: nowrap; overflow: hidden; color: var(--ink); }
+.kss-signin .si-mxn i { flex: none; width: 18px; height: 18px; border-radius: 50%; background: var(--c); color: #fff; display: grid; place-items: center; font-size: 7.5px; font-weight: 900; font-style: normal; }
+.kss-signin .si-mxc { border-radius: 3px; display: grid; place-items: center; min-width: 0; animation: si-mz .35s var(--spring) both; animation-delay: calc(var(--k) * 14ms + .45s); }
+.kss-signin .si-mxc b { font-size: 9px; font-weight: 800; letter-spacing: .03em; color: rgb(6 10 18 / .78); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 2px; }
+.kss-signin .si-mx-dp { background: #8183f0; }
+.kss-signin .si-mx-sm { background: #c2c3f7; }
+.kss-signin .si-mx-av { background: #d9efe7; }
+.kss-signin .si-mx-we { background: #efe6fb; }
+.kss-signin .si-mx-lv { background: #fdba74; }
+.kss-signin .si-mx-pl { background: repeating-linear-gradient(-45deg, #8a8fc4 0 4px, #9ea2d3 4px 8px); outline: 1.5px dashed #3b3f75; outline-offset: -3px; }
+.kss-signin .si-mx-pl b { color: #141633; }
+.kss-signin[data-theme='dark'] .si-mx-dp { background: #5254c4; }
+.kss-signin[data-theme='dark'] .si-mx-sm { background: #363a7a; }
+.kss-signin[data-theme='dark'] .si-mx-av { background: #183b33; }
+.kss-signin[data-theme='dark'] .si-mx-we { background: #2a2042; }
+.kss-signin[data-theme='dark'] .si-mx-pl { background: repeating-linear-gradient(-45deg, #3b3f75 0 4px, #4a4f8e 4px 8px); outline-color: #c7c9ff; }
+.kss-signin[data-theme='dark'] .si-mxc b { color: #fff; }
+.kss-signin[data-theme='dark'] .si-mx-lv b { color: #3b1a00; }
+
+/* Ms Minutes — the river of time + the 24h rose */
+.kss-signin .si-m-ms { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 20px; }
+.kss-signin .si-m-ms-l { display: grid; gap: 8px; min-width: 0; }
+.kss-signin .si-actlg { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 11px; font-weight: 600; opacity: .9; }
+.kss-signin .si-actlg span { display: inline-flex; align-items: center; gap: 5px; }
+.kss-signin .si-actlg i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+.kss-signin .si-river { width: 100%; height: clamp(140px, 22vh, 200px); overflow: visible; }
+.kss-signin .si-river path { animation: si-rv .9s var(--ease) both; animation-delay: calc(var(--k) * .14s + .45s); }
+@keyframes si-rv { from { opacity: 0; transform: translateY(10px); } }
+.kss-signin .si-rdots circle { fill: #fff; }
+.kss-signin .si-rose { width: clamp(150px, 22vh, 200px); height: auto; overflow: visible; }
+.kss-signin .si-rose path { transform-origin: 50% 50%; animation: si-rosein .5s var(--ease) both; animation-delay: calc(var(--k) * .05s + .6s); }
+@keyframes si-rosein { from { opacity: 0; scale: .7; } }
+.kss-signin .si-rose .g { fill: none; stroke: rgb(255 255 255 / .25); stroke-dasharray: 1 2; stroke-width: .5; }
+.kss-signin .si-rose .in { fill: none; stroke: rgb(255 255 255 / .5); stroke-width: 1.4; }
+.kss-signin .si-rose text { fill: rgb(255 255 255 / .7); font: 500 5px var(--mono); text-anchor: middle; }
+.kss-signin .si-rose .bh { font: 700 8px var(--mono); fill: #fff; }
+.kss-signin .si-rose .bl { font: 800 3.6px var(--font); letter-spacing: .1em; fill: rgb(255 255 255 / .75); }
+
+/* Cerebro — the hiring pipeline */
+.kss-signin .si-m-cer { display: flex; flex-direction: column; gap: 14px; position: relative; padding-bottom: 34px; }
+.kss-signin .si-m-cer-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+.kss-signin .si-m-cer .si-ans b { font-size: 42px; }
+.kss-signin .si-kan { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.kss-signin .si-col { display: flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: 12px; background: rgb(255 255 255 / .1); min-height: 150px; min-width: 0; animation: si-wbin .6s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--k) * .07s); }
+.kss-signin .si-col h5 { margin: 0 0 2px; display: flex; justify-content: space-between; align-items: baseline; font-size: 11.5px; font-weight: 800; }
+.kss-signin .si-col h5 b { font-size: 11px; font-weight: 600; opacity: .8; }
+.kss-signin .si-cc { display: flex; align-items: center; gap: 7px; padding: 6px; border-radius: 10px; background: #fff; color: #3d2f02; box-shadow: 0 8px 16px -10px rgb(0 0 0 / .5); animation: si-pop .5s cubic-bezier(.3, 1.5, .5, 1) both; animation-delay: calc(var(--j) * .06s + .35s); }
+.kss-signin .si-cc p { margin: 0; display: flex; flex-direction: column; min-width: 0; }
+.kss-signin .si-cc p b { font-size: 11.5px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kss-signin .si-cc p span { font-size: 10px; opacity: .7; }
+.kss-signin .si-col em { font-size: 10px; font-weight: 600; font-style: normal; opacity: .75; text-align: center; margin-top: auto; }
+.kss-signin .si-rr { position: relative; flex: none; width: 32px; aspect-ratio: 1; display: grid; place-items: center; }
+.kss-signin .si-rr svg { position: absolute; inset: 0; width: 100%; height: 100%; rotate: -90deg; }
+.kss-signin .si-rr svg circle { fill: none; stroke-width: 3; stroke: #f1e7c4; }
+.kss-signin .si-rr svg .v { stroke: #c9a00a; stroke-linecap: round; stroke-dasharray: 94.25; stroke-dashoffset: calc(94.25 * (1 - var(--r))); }
+.kss-signin .si-rr b { font-size: 10px; font-weight: 700; }
+.kss-signin .si-mover {
+  position: absolute; right: 4px; bottom: 0; display: flex; align-items: center; gap: 8px; padding: 5px 12px 5px 5px; border-radius: 99px;
+  background: #1d1603; color: #fff; font-size: 11.5px; font-weight: 700; box-shadow: 0 14px 24px -10px rgb(0 0 0 / .6);
+  animation: si-mv .6s cubic-bezier(.3, 1.5, .5, 1) 1.6s both;
+}
+.kss-signin .si-mover .si-rr svg circle { stroke: rgb(255 255 255 / .18); }
+.kss-signin .si-mover .si-rr svg .v { stroke: #e0b525; }
+.kss-signin .si-mover .si-rr b { font-size: 9px; }
+@keyframes si-mv { from { opacity: 0; translate: 0 12px; scale: .9; } }
+@media (max-width: 1360px) {
+  .kss-signin .si-cc { flex-direction: column; align-items: flex-start; gap: 4px; }
+  .kss-signin .si-cc p b { white-space: normal; }
+}
+
+/* SkyNet — brief → deck, notes, MCQs */
+.kss-signin .si-m-sky { display: grid; grid-template-columns: minmax(0, .85fr) 46px minmax(0, 1.35fr); gap: 12px; align-items: center; }
+.kss-signin .si-brief { background: #fff; color: #2a0a6b; border-radius: 14px; padding: 14px 16px; box-shadow: 0 18px 30px -16px rgb(0 0 0 / .55); display: flex; flex-direction: column; gap: 6px; animation: si-wbin .6s cubic-bezier(.2, .8, .2, 1) both; }
+.kss-signin .si-brief .sm { margin-top: 4px; letter-spacing: .04em; text-transform: none; font-size: 11px; }
+.kss-signin .si-brief > b { font-size: 19px; font-weight: 800; letter-spacing: -.01em; }
+.kss-signin .si-brief ul { margin: 2px 0 0; padding-left: 16px; font-size: 12.5px; line-height: 1.6; }
+.kss-signin .si-flow { display: flex; gap: 6px; justify-content: center; }
+.kss-signin .si-flow i { width: 7px; height: 7px; border-radius: 50%; background: #fff; opacity: .6; animation: si-fl 1.2s ease-in-out infinite; }
+.kss-signin .si-flow i:nth-child(2) { animation-delay: .15s; }
+.kss-signin .si-flow i:nth-child(3) { animation-delay: .3s; }
+@keyframes si-fl { 0%, 100% { opacity: .25; translate: -4px 0; } 50% { opacity: 1; translate: 4px 0; } }
+.kss-signin .si-out { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.kss-signin .si-deck { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.kss-signin .si-sl { aspect-ratio: 16 / 10; border-radius: 8px; background: #fff; box-shadow: 0 12px 22px -12px rgb(0 0 0 / .55); position: relative; overflow: hidden; padding: 9% 10%; display: flex; flex-direction: column; gap: 7%; animation: si-sl .55s cubic-bezier(.3, 1.4, .5, 1) both; animation-delay: calc(var(--i) * .28s + .3s); }
+@keyframes si-sl { from { opacity: 0; translate: 0 14px; scale: .85; rotate: -4deg; } }
+.kss-signin .si-sl::before { content: ""; position: absolute; inset: 0 0 auto; height: 5px; background: #5e17eb; }
+.kss-signin .si-sl i { display: block; height: 8%; border-radius: 3px; background: #dcd3f7; }
+.kss-signin .si-sl.s-t { justify-content: center; }
+.kss-signin .si-sl.s-t i:nth-child(1) { height: 16%; width: 70%; background: #5e17eb; }
+.kss-signin .si-sl.s-t i:nth-child(2) { width: 45%; }
+.kss-signin .si-sl.s-t i:nth-child(3) { display: none; }
+.kss-signin .si-sl.s-b i:nth-child(1) { width: 55%; height: 12%; background: #7c4dff; }
+.kss-signin .si-sl.s-b i:nth-child(2) { width: 85%; }
+.kss-signin .si-sl.s-b i:nth-child(3) { width: 70%; }
+.kss-signin .si-sl.s-c i:nth-child(1) { width: 50%; height: 12%; background: #7c4dff; }
+.kss-signin .si-sl.s-c i:nth-child(2) { flex: 1; height: auto; background: #1f1640; }
+.kss-signin .si-sl.s-c i:nth-child(3) { display: none; }
+.kss-signin .si-sl.s-d { flex-direction: row; align-items: center; justify-content: space-around; }
+.kss-signin .si-sl.s-d i { width: 22%; height: auto; aspect-ratio: 1; border-radius: 50%; background: #c9b8ff; }
+.kss-signin .si-sl.s-d i:nth-child(2) { background: #7c4dff; }
+.kss-signin .si-sl.s-q i:nth-child(1) { width: 65%; height: 12%; background: #7c4dff; }
+.kss-signin .si-sl.s-q i:nth-child(2), .kss-signin .si-sl.s-q i:nth-child(3) { width: 90%; height: 14%; border-radius: 4px; background: none; outline: 1.5px solid #c9b8ff; outline-offset: -1.5px; }
+.kss-signin .si-chips { display: flex; gap: 8px; flex-wrap: wrap; }
+.kss-signin .si-chips > span { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 800; padding: 5px 11px; border-radius: 99px; background: rgb(255 255 255 / .18); animation: si-pop .5s cubic-bezier(.3, 1.5, .5, 1) both; animation-delay: calc(var(--i) * .25s + 2s); }
+.kss-signin .si-chips .ic { width: 13px; height: 13px; }
+
+/* Westview — code on one side, the objects it makes on the other */
+.kss-signin .si-m-wv { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 16px; align-items: stretch; }
+.kss-signin .si-code { display: flex; flex-direction: column; border-radius: 14px; background: #fbfbfd; color: #1d2233; overflow: hidden; box-shadow: 0 18px 30px -16px rgb(0 0 0 / .55); min-width: 0; }
+.kss-signin .si-code > .si-mu { color: #6b7280; opacity: 1; padding: 9px 14px; border-bottom: 1px solid #eceef3; }
+.kss-signin .si-code pre { margin: 0; padding: 8px 0; font: 500 12px/1.9 var(--mono); overflow: hidden; }
+.kss-signin .si-ln { display: block; padding: 0 14px; white-space: pre; animation: si-lnhl 6s linear infinite; animation-delay: calc(var(--k) * 1s); }
+.kss-signin .si-ln em { display: inline-block; width: 22px; color: #8b93a7; font-style: normal; }
+.kss-signin .si-ln b { color: #1d4ed8; font-weight: 500; }
+.kss-signin .si-ln u { color: #15803d; text-decoration: none; }
+/* the active line: a red tint and an inset bar — a highlight, not a border stripe */
+@keyframes si-lnhl { 0%, 15% { background: #fde2e2; box-shadow: inset 3px 0 #d61f1f; } 16.7%, 100% { background: transparent; box-shadow: none; } }
+.kss-signin .si-outp { margin-top: auto; display: flex; align-items: center; gap: 10px; padding: 8px 14px; border-top: 1px solid #eceef3; font-size: 12px; }
+.kss-signin .si-outp .si-mu { color: #6b7280; opacity: 1; }
+.kss-signin .si-outp b { font-weight: 700; }
+.kss-signin .si-outp .rd { margin-left: auto; font-size: 9.5px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: #15803d; background: #dcfce7; border-radius: 99px; padding: 2px 8px; }
+.kss-signin .si-scene { position: relative; border-radius: 14px; background: linear-gradient(#eef0f4, #dfe2e8); display: grid; grid-template-columns: 1fr 1fr; align-items: end; padding: 14px 10px 46px; gap: 6px; overflow: hidden; min-height: 230px; }
+.kss-signin .si-obj { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; animation: si-pop .6s cubic-bezier(.3, 1.5, .5, 1) both; }
+.kss-signin .si-obj.o2 { animation-delay: 1s; }
+.kss-signin .si-wbike { width: 100%; max-width: 150px; position: relative; z-index: 1; }
+.kss-signin .o1 .si-wbike { animation: si-ride1 6s ease-in-out infinite; }
+.kss-signin .o2 .si-wbike { animation: si-ride2 6s ease-in-out infinite; }
+@keyframes si-ride1 { 0%, 33% { translate: 0; } 40%, 62% { translate: 8px; } 70%, 100% { translate: 0; } }
+@keyframes si-ride2 { 0%, 50% { translate: 0; } 58%, 100% { translate: 10px; } }
+.kss-signin .si-ring { position: absolute; bottom: -6px; left: 4%; right: 4%; height: 30px; border-radius: 50%; border: 2px solid rgb(214 31 31 / .35); background: rgb(255 255 255 / .35); }
+.kss-signin .si-lbl { display: grid; grid-template-columns: 1fr auto; gap: 2px 14px; background: #fff; color: #1d2233; border-radius: 10px; padding: 7px 10px; font-size: 11px; box-shadow: 0 10px 20px -10px rgb(0 0 0 / .35); position: relative; }
+.kss-signin .si-lbl::after { content: ""; position: absolute; left: 50%; bottom: -5px; width: 10px; height: 10px; background: #fff; rotate: 45deg; translate: -50% 0; }
+.kss-signin .si-lbl b { font: 700 12px var(--mono); color: #2347d8; }
+.kss-signin .o2 .si-lbl b { color: #b8351c; }
+.kss-signin .si-lbl em { font-style: normal; font-size: 10px; color: #6b7280; text-align: right; }
+.kss-signin .si-lbl i { font-style: normal; font: 500 11px var(--mono); color: #6b7280; }
+.kss-signin .si-lbl i.v { position: relative; color: #1d2233; font-weight: 700; text-align: right; min-width: 18px; height: 1.4em; }
+.kss-signin .si-lbl i.v s { position: absolute; right: 0; top: 0; text-decoration: none; opacity: 0; }
+/* the frozen snapshot shows each object's final value */
+.kss-signin .o1 i.v s:nth-child(3), .kss-signin .o2 i.v s:nth-child(2) { opacity: 1; }
+.kss-signin .o1 s:nth-child(1) { animation: si-va1 6s infinite; }
+.kss-signin .o1 s:nth-child(2) { animation: si-va2 6s infinite; }
+.kss-signin .o1 s:nth-child(3) { animation: si-hide 6s infinite; }
+.kss-signin .o2 s:nth-child(1) { animation: si-vb1 6s infinite; }
+.kss-signin .o2 s:nth-child(2) { animation: si-vb2 6s infinite; }
+@keyframes si-va1 { 0%, 32% { opacity: 1; } 33.4%, 65.9% { opacity: 0; } 66.7%, 100% { opacity: 1; } }
+@keyframes si-va2 { 0%, 32% { opacity: 0; translate: 0 4px; } 33.4%, 65.9% { opacity: 1; translate: 0; } 66.7%, 100% { opacity: 0; } }
+@keyframes si-vb1 { 0%, 49% { opacity: 1; } 50.5%, 100% { opacity: 0; } }
+@keyframes si-vb2 { 0%, 49% { opacity: 0; translate: 0 4px; } 50.5%, 100% { opacity: 1; translate: 0; } }
+@keyframes si-hide { 0%, 100% { opacity: 0; } }
+.kss-signin .si-pill { position: absolute; left: 50%; bottom: 10px; translate: -50% 0; display: flex; align-items: center; gap: 9px; background: #0b0b10; color: #fff; border-radius: 99px; padding: 5px 12px; font-size: 11px; }
+.kss-signin .si-pill i { width: 42px; height: 4px; border-radius: 9px; background: #d61f1f; }
+
+/* Timekeeper — the ClickUp card + the popup */
+.kss-signin .si-m-tk { position: relative; min-height: 230px; display: grid; place-items: center start; }
+.kss-signin .si-card { width: 62%; background: #fff; color: #1f2937; border-radius: 14px; padding: 16px 18px; display: grid; gap: 8px; box-shadow: 0 24px 44px -24px rgb(0 0 0 / .6); }
+.kss-signin .si-card .si-mu { color: #6b7280; opacity: 1; }
+.kss-signin .si-card b { font-size: 15px; font-weight: 800; }
+.kss-signin .si-card .st { justify-self: start; font-size: 11px; font-weight: 800; background: #ede9fe; color: #5b21b6; border-radius: 6px; padding: 3px 8px; }
+.kss-signin .si-card i { height: 8px; border-radius: 9px; background: #eef0f4; }
+.kss-signin .si-card i:last-child { width: 70%; }
+.kss-signin .si-pop { position: absolute; right: 2%; top: 8%; width: 46%; background: #fff; color: #111827; border-radius: 14px; padding: 12px 14px; display: grid; gap: 6px; box-shadow: 0 30px 60px -20px rgb(0 0 0 / .65); animation: si-tkin .7s var(--spring) .35s both; }
+@keyframes si-tkin { from { opacity: 0; translate: 16px -14px; scale: .9; } }
+.kss-signin .si-pop .ph { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.kss-signin .si-pop .ph img { width: 24px; height: 24px; border-radius: 7px; }
+.kss-signin .si-pop .si-mu { color: #6b7280; opacity: 1; }
+.kss-signin .si-pop .tt { font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kss-signin .si-pop .row { display: flex; justify-content: space-between; font-size: 12.5px; font-weight: 700; background: #f3f4f6; border-radius: 8px; padding: 6px 9px; }
+.kss-signin .si-pop .log { background: #3B29FA; color: #fff; border-radius: 9px; padding: 8px; text-align: center; font-weight: 800; font-size: 12.5px; }
+
+/* ── narrower screens ─────────────────────────────────────────────────────────────── */
+@media (max-width: 1000px) {
+  .kss-signin { grid-template-columns: 1fr; }
+  .kss-signin .si-pane { min-height: 100vh; min-height: 100svh; }
+  .kss-signin .si-suite { min-height: 520px; }
+}
+/* phone: the form first and whole; the tour keeps its dock and caption, drops the window */
+@media (max-width: 600px) {
+  .kss-signin .si-pane { padding: 20px 16px 24px; }
+  .kss-signin .si-form { padding: 32px 0 28px; }
+  .kss-signin .si-suite { min-height: 0; padding: 24px 16px 28px; grid-template-rows: auto auto; }
+  .kss-signin .si-win { display: none; }
+  .kss-signin .si-top { flex-wrap: wrap; gap: 12px; }
+  .kss-signin .si-segs { flex-basis: 100%; }
+  .kss-signin .si-cap { gap: 14px; }
+  .kss-signin .si-lg { width: 56px; height: 56px; border-radius: 17px; }
+  .kss-signin .si-depth img { width: 78%; right: -22%; top: -6%; }
+}
+
+/* ── reduced motion: tour paused (SuiteTour), depth logo fades only, no rocket ────── */
+@media (prefers-reduced-motion: reduce) {
+  .kss-signin .si-depth img,
+  .kss-signin .si-depth img.on,
+  .kss-signin .si-depth img.gone { scale: 1 !important; rotate: 0deg !important; translate: none !important; filter: none !important; transition: opacity .3s !important; }
+  .kss-signin .si-go::after { display: none; }
+  .kss-signin .si-go.busy { background: var(--kac-2); }
+  .kss-signin .si-go-flame { display: none; }
+  .kss-signin .si-form.shake { animation: none; }
+}
+
+/* ── the launch snapshot (a frozen clone of the sign-in; see launch.js) ──────────── */
+.kss-launch-snap { position: fixed; inset: 0; z-index: 2147483000; overflow: hidden; pointer-events: none; }
+.kss-launch-snap .kss-snap,
+.kss-launch-snap .kss-snap *,
+.kss-launch-snap .kss-snap *::before,
+.kss-launch-snap .kss-snap *::after { animation: none !important; transition: none !important; }
+.kss-launch-snap .kss-snap .si-go-rw,
+.kss-launch-snap .kss-snap .si-go-lbl { visibility: hidden; }
+.kss-launch-snap .kss-snap .si-segs .on i { transform: scaleX(.5); }
+
+/* ── lift-off: a circle opens from the button and fills the page ──────────────────── */
+.kss-liftoff {
+  position: fixed; inset: 0; z-index: 2147483001; overflow: hidden; color: #fff; pointer-events: auto;
+  background: radial-gradient(circle at var(--x) var(--y), #8478FF 0, #6355FC 18%, #1F0BD0 46%, #1E1B4B 100%);
+  clip-path: circle(0 at var(--x) var(--y));
+  animation: kss-lo-open .8s cubic-bezier(.7, 0, .2, 1) forwards;
+  transition: opacity .6s ease;
+}
+.kss-liftoff.out { opacity: 0; pointer-events: none; }
+@keyframes kss-lo-open { to { clip-path: circle(150vmax at var(--x) var(--y)); } }
+.kss-liftoff-streaks {
+  position: absolute; inset: -20% 0;
+  background-image: repeating-linear-gradient(90deg, transparent 0 46px, rgb(255 255 255 / .16) 46px 47px, transparent 47px 131px, rgb(255 255 255 / .09) 131px 132px);
+  -webkit-mask: repeating-linear-gradient(transparent 0 30px, #000 30px 110px, transparent 110px 190px);
+  mask: repeating-linear-gradient(transparent 0 30px, #000 30px 110px, transparent 110px 190px);
+  animation: kss-lo-str .35s linear infinite;
+}
+@keyframes kss-lo-str { to { transform: translateY(190px); } }
+/* the rocket (16 Nov: "bigger and centred"): it leaves the button small, glides to the
+   middle of the screen at full size, rumbles on the pad, then climbs out. --dx/--dy are
+   the button's offset from the centre (launch.js). */
+.kss-liftoff { --rs: min(34vmin, 240px); }
+.kss-liftoff-big { position: absolute; left: 50%; top: 50%; width: var(--rs); height: var(--rs); translate: calc(-50% + var(--dx, 0px)) calc(-50% + var(--dy, 0px)); scale: .18;
+  animation: kss-lo-fly 1.75s cubic-bezier(.45, 0, .55, 1) .05s forwards; }
+.kss-liftoff-rkt { display: block; width: 100%; height: 100%; rotate: -45deg; position: relative; z-index: 1; filter: drop-shadow(0 0 24px rgb(255 255 255 / .6)); }
+.kss-liftoff-flame {
+  position: absolute; left: 50%; top: 86%; width: 24%; height: 130%; translate: -50% 0; border-radius: 0 0 50% 50%; transform-origin: 50% 0;
+  scale: 1 .25; animation: kss-lo-flick .08s steps(2) infinite, kss-lo-ign .5s ease-out .55s forwards;
+  background: linear-gradient(#fff, #ffd166 18%, #ff7a3d 45%, rgb(255 122 61 / 0)); filter: blur(2px);
+}
+@keyframes kss-lo-flick { 50% { opacity: .8; filter: blur(3px); } }
+@keyframes kss-lo-ign { to { scale: 1 1; } }
+@keyframes kss-lo-fly {
+  0% { translate: calc(-50% + var(--dx, 0px)) calc(-50% + var(--dy, 0px)); scale: .18; }
+  30% { translate: -50% -50%; scale: 1; }
+  34% { translate: calc(-50% - 2px) calc(-50% + 2px); } 38% { translate: calc(-50% + 2px) -50%; }
+  42% { translate: calc(-50% - 2px) calc(-50% + 1px); } 46% { translate: -50% calc(-50% + 4px); scale: 1.02 .97; }
+  100% { translate: -50% calc(-50vh - 100%); scale: 1.08; }
+}
+.kss-liftoff-word {
+  position: absolute; left: 0; right: 0; bottom: 7vh; text-align: center;
+  font: 700 13px 'JetBrains Mono', ui-monospace, monospace; letter-spacing: .32em; text-transform: uppercase;
+  opacity: 0; animation: kss-lo-word .5s ease .35s forwards;
+}
+@keyframes kss-lo-word { from { translate: 0 10px; } to { opacity: .85; } }
+
+/* ── reset your password (ResetForm.jsx, 18 Nov 2026) ─────────────────────────────── */
+.kss-signin { --si-ok: light-dark(#067647, #6ce9a6); }
+.kss-signin .si-ok {
+  display: flex; align-items: flex-start; gap: 8px; margin: -12px 0 18px; padding: 10px 12px; border-radius: 12px;
+  font-size: 13.5px; font-weight: 600; line-height: 1.45; color: var(--si-ok);
+  background: color-mix(in oklab, var(--si-ok) 12%, transparent); animation: si-errin .3s var(--ease);
+}
+.kss-signin .si-ok .ic { width: 16px; height: 16px; margin-top: 1px; }
+/* ── set your own password (ChangeForm.jsx, 19 Nov 2026) — a whole tint, never a lone edge */
+.kss-signin { --si-warn: light-dark(#a16207, #f5c542); }
+.kss-signin .si-warn { display: flex; align-items: flex-start; gap: 9px; margin: 14px 0 18px; padding: 10px 12px; border-radius: 12px;
+  font-size: 13.5px; font-weight: 600; line-height: 1.45; color: var(--si-warn);
+  background: color-mix(in oklab, var(--si-warn) 12%, transparent); border: 1px solid color-mix(in oklab, var(--si-warn) 30%, transparent); }
+.kss-signin .si-warn .ic { width: 16px; height: 16px; margin-top: 2px; flex: none; }
+.kss-signin .si-back .si-link { display: inline-flex; align-items: center; gap: 6px; }
+.kss-signin .si-back .si-link .ic { width: 15px; height: 15px; }
+.kss-signin .si-steps { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.kss-signin .si-steps li {
+  display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px 5px 6px; border-radius: 99px;
+  font-size: 12.5px; font-weight: 700; color: var(--ink-3); background: color-mix(in oklab, var(--ink-3) 10%, transparent);
+}
+.kss-signin .si-steps li b, .kss-signin .si-steps li .ic {
+  display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 99px; font-size: 11px;
+  background: color-mix(in oklab, var(--ink-3) 18%, transparent); color: inherit;
+}
+.kss-signin .si-steps li .ic { padding: 3px; }
+.kss-signin .si-steps li.on { color: var(--kac-ink); background: color-mix(in oklab, var(--kac-2) 14%, transparent); }
+.kss-signin .si-steps li.on b { background: var(--kac); color: #fff; }
+.kss-signin .si-steps li.done { color: var(--si-ok); background: color-mix(in oklab, var(--si-ok) 12%, transparent); }
+.kss-signin .si-steps li.done .ic { background: color-mix(in oklab, var(--si-ok) 22%, transparent); }
+.kss-signin .si-link { border: 0; background: none; padding: 0; font: 700 13px var(--font); color: var(--kac-ink); cursor: pointer; }
+.kss-signin .si-link:hover { text-decoration: underline; }
+.kss-signin .si-link:disabled { opacity: .6; cursor: progress; }
+.kss-signin .si-cool { font-size: 12.5px; font-weight: 600; color: var(--ink-3); }
+.kss-signin .si-rules { list-style: none; margin: 0 0 12px; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 14px; }
+@media (max-width: 420px) { .kss-signin .si-rules { grid-template-columns: minmax(0, 1fr); } }
+.kss-signin .si-rules li { display: flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 600; color: var(--ink-3); }
+.kss-signin .si-rules li .ic { width: 15px; height: 15px; padding: 2px; border-radius: 99px; color: transparent; background: color-mix(in oklab, var(--ink-3) 14%, transparent); }
+.kss-signin .si-rules li.ok { color: var(--ink); }
+.kss-signin .si-rules li.ok .ic { color: #fff; background: var(--si-ok); }
+.kss-signin .si-go--plain .ic { width: 18px; height: 18px; position: relative; z-index: 2; }
+.kss-signin .si-go--plain span { position: relative; z-index: 2; }
+.kss-signin .si-back { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 18px; }
+.kss-signin .si-back a { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: var(--kac-ink); text-decoration: none; }
+.kss-signin .si-back a:hover { text-decoration: underline; }
+.kss-signin .si-back a .ic { width: 15px; height: 15px; }

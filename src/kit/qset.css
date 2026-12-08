@@ -1,0 +1,21 @@
+/* The suite-blue host's foreground rules — taken from qlabs-design-library 4.1.1 (TVA's .nx3.qset, as Settings and Profile use it) */
+  .nx3.qset {
+    --ac:#0325BD; --ac-deep:#1530C4;
+    --ac-fg:#9DB2FF;
+    --ac-on:#fff; /* text on a filled accent, both themes */
+    --ac-dim:rgba(3,37,189,.38); --ac-brd:rgba(157,178,255,.40); --glow:rgba(3,37,189,.45);
+  }
+  .nx3.qset.light {
+    --ac-fg:#0325BD;
+    --ac-dim:rgba(3,37,189,.10); --ac-brd:rgba(3,37,189,.30); --glow:rgba(3,37,189,.22);
+  }
+  .nx3.qset .n-nav:hover, .nx3.qset .n-nav.on, .nx3.qset .n-theme svg.on, .nx3.qset .n-title b, .nx3.qset .n-btn.ghost:hover, .nx3.qset .n-back:hover, .nx3.qset .n-chip.link          { color:var(--ac-fg); }
+  .nx3.qset .n-nav.on::before     { background:var(--ac-fg); }
+  .nx3.qset .n-inp:focus, .nx3.qset .n-btn.ghost:hover { border-color:var(--ac-fg); }
+  .nx3.qset .n-btn:not(.ghost)    { color:#fff; }
+  .nx3.qset .n-av                 { color:#fff; }
+  .nx3.qset .n-logo {
+    width:40px; height:40px; background:none; border:none; border-radius:11px;
+    overflow:hidden; box-shadow:0 6px 16px -6px rgba(0,0,0,.5);
+  }
+  .nx3.qset .n-logo img { width:100%; height:100%; border-radius:11px; object-fit:cover; }

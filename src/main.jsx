@@ -1,10 +1,116 @@
-import { StrictMode } from 'react';
+import { StrictMode, useCallback, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import App from './App.jsx';
-import './index.css';
+import { BrowserRouter, Navigate, NavLink, Route, Routes, useNavigate } from 'react-router-dom';
+import { HomeIcon, PowerIcon } from '@heroicons/react/24/outline';
+/* the vendored kit (refreshed, never edited), then Command Console's host layer — the accent lives in cc.css */
+import './kit/nexus.css';
+import './kit/rail.css';
+import './kit/appMark.css';
+import './kit/loader.css';
+import './kit/viz.css';
+import './cc.css';
+import { api, token, whenSignedOut } from './api.js';
+import { AuthContext } from './kit/auth.js';
+import { ToastProvider } from './kit/ui.jsx';
+import Loader from './kit/Loader.jsx';
+import { Mark } from './parts.jsx';
+import { versionLabel, versionLong } from './version.js';
+import Login from './pages/Login.jsx';
+import Home from './pages/Home.jsx';
+
+const initials = (n) => String(n || '?').split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
+
+/* A whole-screen notice — off, no access, cannot reach the server — with a way out. */
+function Gate({ cls, title, text, onSignOut, onRetry }) {
+  return (
+    <div className={cls}>
+      <main className="cc-gate">
+        <div className="cc-gate-card">
+          <Mark lg />
+          <h1>{title}</h1>
+          <p>{text}</p>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            {onRetry && <button type="button" className="n-btn" onClick={onRetry}>Try again</button>}
+            <button type="button" className={`n-btn${onRetry ? ' ghost' : ''}`} onClick={onSignOut}>Sign out</button>
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}
+
+function Shell() {
+  const nav = useNavigate();
+  const [light, setLight] = useState(() => { try { return localStorage.getItem('cc_theme') !== 'dark'; } catch { return true; } });
+  useEffect(() => {
+    try { localStorage.setItem('cc_theme', light ? 'light' : 'dark'); } catch { /* private window */ }
+    document.body.style.background = light ? '#F0F2F8' : '#0B0D12';
+    document.body.style.margin = '0';
+  }, [light]);
+  const [me, setMe] = useState(undefined);   // undefined = checking · null = signed out · { error } = unreachable
+  const load = useCallback(() => {
+    if (!token.get()) { setMe(null); return; }
+    setMe(undefined);
+    api('/console/whoami').then(setMe).catch((e) => setMe(e.status === 401 ? null : { error: e.message }));
+  }, []);
+  useEffect(() => { load(); whenSignedOut(() => setMe(null)); }, [load]);
+  const signOut = () => { token.clear(); setMe(null); nav('/'); };
+
+  const cls = `nx3 cc${light ? ' light' : ''}`;
+  if (me === undefined) return <div className={cls} style={{ minHeight: '100vh' }}><Loader fullScreen label="Checking your sign-in…" /></div>;
+  if (!me) return <Login onIn={setMe} dark={!light} onTheme={() => setLight((x) => !x)} />;
+  if (me.error) return <Gate cls={cls} title="Can't reach Command Console" text={me.error} onRetry={load} onSignOut={signOut} />;
+  if (!me.consoleRole) {
+    return <Gate cls={cls} title="No access to Command Console" text="Your account isn't set up for Command Console. If you should have access, ask the person who manages your work to add you." onSignOut={signOut} />;
+  }
+  if (!me.enabled) {
+    return <Gate cls={cls} title="Command Console is closed for now" text="It hasn't been switched on yet. You'll be able to sign in here as soon as it opens." onRetry={load} onSignOut={signOut} />;
+  }
+  const user = { name: me.name, employeeId: me.employeeId, email: me.email, consoleRole: me.consoleRole };
+  return (
+    <div className={cls}>
+      <AuthContext.Provider value={{ user }}>
+        <ToastProvider>
+          <div className="n-app">
+            <aside className="n-sb">
+              <div className="n-sb-top">
+                <button type="button" className="n-logo" title="Command Console" onClick={() => nav('/')}>
+                  <Mark /><span className="n-tip">Command Console · {versionLabel()}</span>
+                </button>
+                <div className="n-sb-div" />
+                <NavLink to="/" end className={({ isActive }) => `n-nav${isActive ? ' on' : ''}`}><HomeIcon /><span className="n-tip">Home</span></NavLink>
+              </div>
+              <div className="n-sb-bot">
+                <div className="ql-foot">
+                  <button type="button" className="ql-foot-theme" onClick={() => setLight((x) => !x)} title="Toggle theme" aria-label="Toggle theme" aria-pressed={!light}>
+                    <span className={`ql-foot-knob ${!light ? 'up' : 'down'}`} />
+                    <svg className={`ql-foot-ic ${!light ? 'on' : ''}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M20 14a8 8 0 01-10-10 8 8 0 1010 10z" strokeLinejoin="round" /></svg>
+                    <svg className={`ql-foot-ic ${light ? 'on' : ''}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="4" /><path d="M12 2v2m0 16v2m10-10h-2M4 12H2m15.5-6.5l-1.5 1.5M8 16l-1.5 1.5m11 0L16 16M8 8L6.5 6.5" strokeLinecap="round" /></svg>
+                  </button>
+                  {/* no app drawer to sign out from, so the rail carries it */}
+                  <button type="button" className="n-nav cc-signout" onClick={signOut} aria-label="Sign out"><PowerIcon /><span className="n-tip">Sign out</span></button>
+                  <div className="ql-foot-av" title={`${me.name || ''}${me.employeeId ? ` · ${me.employeeId}` : ''}`}>{initials(me.name)}</div>
+                  <div className="ql-foot-ver" title={versionLong()}>{versionLabel()}</div>
+                </div>
+              </div>
+            </aside>
+            <div className="n-body">
+              <Routes>
+                <Route path="/" element={<Home me={me} />} />
+                <Route path="*" element={<Navigate to="/" replace />} />
+              </Routes>
+            </div>
+          </div>
+        </ToastProvider>
+      </AuthContext.Provider>
+    </div>
+  );
+}
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <App />
-  </StrictMode>
+    <BrowserRouter>
+      <Shell />
+    </BrowserRouter>
+  </StrictMode>,
 );

@@ -1,0 +1,221 @@
+/* ── Q Labs icon rail — the ONE sidebar language for the suite ──────────────
+   Icon-only, 64px wide; labels live in tooltips, never as text in the rail.
+   Used by the Timesheet shell (Header.jsx) and the Settings module
+   (AdminSettings.jsx). Skynet keeps its own scoped copy (.skynet-scope) to
+   avoid cross-app CSS bleed — keep its values in lockstep with these.
+
+   Anatomy:
+     .ql-rail            fixed 64px column (add .ql-rail--embedded inside a flex shell)
+     .ql-rail-grp        vertical cluster (top nav / bottom utilities)
+     .ql-rail-logo       white tile + Q Labs mark + accent glow (→ app drawer)
+     .ql-rail-div        hairline divider
+     .ql-rail-btn        40px icon button; .on = accent tint + edge bar
+     .ql-tip             hover tooltip (the only place a label appears)
+   ──────────────────────────────────────────────────────────────────────── */
+
+.ql-rail {
+  position: fixed;
+  left: 0;
+  top: 0;
+  height: 100%;
+  width: 64px;
+  background: var(--sidebar-bg, var(--bg-secondary));
+  border-right: 1px solid var(--border-color);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 0;
+  z-index: 50;
+}
+/* inside a flex shell (e.g. the Settings container) instead of fixed */
+.ql-rail--embedded {
+  position: relative;
+  height: auto;
+  z-index: 1;
+  flex-shrink: 0;
+}
+
+.ql-rail-grp {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+}
+
+/* Identical to the app drawer's brand mark (.tl-brand-logo in Landing.jsx):
+   the artwork already carries its own tile + rounded corners, so it fills the
+   40px box outright. No white plate, no border, no padding — wrapping it in one
+   is what made the rails look different from the drawer. */
+.ql-rail-logo {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  background: none;
+  border: none;
+  border-radius: 11px;
+  display: block;
+  cursor: pointer;
+  padding: 0;
+  flex-shrink: 0;
+  box-shadow: 0 6px 16px -6px rgba(0, 0, 0, 0.5);
+  transition: transform 0.15s, box-shadow 0.2s;
+}
+.ql-rail-logo:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 20px -6px rgba(0, 0, 0, 0.55);
+}
+.ql-rail-logo img {
+  width: 100%;
+  height: 100%;
+  border-radius: 11px;
+  object-fit: cover;
+  display: block;
+}
+
+.ql-rail-div {
+  width: 24px;
+  height: 1px;
+  background: var(--border-color);
+  opacity: 0.5;
+}
+
+.ql-rail-btn {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--text-muted);
+  transition: color 0.15s, background 0.15s;
+}
+.ql-rail-btn svg {
+  width: 20px;
+  height: 20px;
+}
+.ql-rail-btn:hover {
+  color: var(--text-accent);
+  background: var(--bg-surface);
+}
+.ql-rail-btn.on {
+  color: var(--text-accent);
+  background: rgba(3, 37, 189, 0.12);
+}
+
+/* tooltip — the only place a rail label ever appears */
+.ql-tip {
+  position: absolute;
+  left: calc(100% + 10px);
+  top: 50%;
+  transform: translateY(-50%);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  color: var(--text-primary);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 9px;
+  border-radius: 6px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s;
+  z-index: 60;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+}
+.ql-rail-btn:hover .ql-tip,
+.ql-rail-logo:hover .ql-tip {
+  opacity: 1;
+}
+
+
+/* ── the shared rail foot ──────────────────────────────────────────────────────
+   Theme, profile, version — same order, same place, every app. Written against the
+   suite's own tokens rather than any one sub-app's, so it looks native in all of them
+   and belongs to none. Scoped under .ql-foot so it cannot collide with the five
+   per-app implementations it replaces. */
+.ql-foot{display:flex;flex-direction:column;align-items:center;gap:10px;padding-bottom:4px}
+
+.ql-foot-theme{position:relative;width:34px;height:56px;border-radius:999px;cursor:pointer;
+  background:var(--bg-secondary,#0F1117);border:1px solid var(--border-color,#252836);
+  padding:5px 0;display:flex;flex-direction:column;align-items:center;justify-content:space-between}
+.ql-foot-knob{position:absolute;left:4px;width:24px;height:24px;border-radius:50%;
+  background:var(--bg-surface,#141720);box-shadow:0 1px 3px rgba(0,0,0,.35);
+  transition:top .28s cubic-bezier(.4,0,.2,1)}
+.ql-foot-knob.up{top:4px}
+.ql-foot-knob.down{top:27px}
+.ql-foot-ic{position:relative;z-index:1;width:14px;height:14px;color:var(--text-muted,#5A6080);
+  transition:color .2s}
+.ql-foot-ic.on{color:#F5C542}
+
+.ql-foot-av{width:36px;height:36px;border-radius:11px;border:none;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;color:#fff;
+  font:900 11.5px/1 'Nunito',system-ui,sans-serif;letter-spacing:.02em;
+  background:linear-gradient(135deg,var(--accent,#0325BD),var(--accent2,#1530C4));
+  transition:transform .15s,box-shadow .15s}
+.ql-foot-av:hover{transform:translateY(-1px);box-shadow:0 4px 14px rgba(3,37,189,.4)}
+
+.ql-foot-ver{font:500 8.5px/1 'JetBrains Mono',ui-monospace,monospace;letter-spacing:-.01em;
+  color:var(--text-muted,#5A6080);opacity:.55;cursor:default;user-select:none;
+  transition:opacity .15s,color .15s}
+.ql-foot-ver:hover{opacity:1;color:var(--text-accent,#C5C9F0)}
+/* A newer build is deployed. Amber rather than red: the page is out of date, not
+   broken, and it must read as something you may act on rather than an alarm. Sized to
+   the version string it replaces so the rail foot does not shift when it appears. */
+.ql-foot-ver.stale{border:0;cursor:pointer;font-weight:700;opacity:1;
+  color:#F5C542;animation:ql-foot-wake .5s ease-out}
+.ql-foot-ver.stale:hover{color:#FFD97A}
+@keyframes ql-foot-wake{from{opacity:0;transform:translateY(2px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.ql-foot-ver.stale{animation:none}}
+
+/* ── Short windows (Karan, 19 Nov: "Cerebro side bar is too long to fit in non-full
+   screen mode") ───────────────────────────────────────────────────────────────────
+   Cerebro's rail is ~780px of buttons and foot; a browser window that is not full
+   screen is often 650px tall, so the theme switch and avatar fell off the bottom.
+   Tall windows are untouched: everything here sits behind a max-height query.
+     ≤ 820px  tighter gaps and padding
+     ≤ 700px  smaller buttons and a smaller foot
+     ≤ 600px  the rail scrolls rather than hiding its foot (hover labels are clipped at
+              that size — the price of reaching every control) */
+@media (max-height: 820px) {
+  .ql-rail { padding: 10px 0; }
+  .ql-rail-grp { gap: 8px; }
+  .ql-foot { gap: 8px; }
+}
+@media (max-height: 700px) {
+  .ql-rail-grp { gap: 5px; }
+  .ql-rail-btn { height: 34px; }
+  .ql-rail-logo { width: 36px; height: 36px; }
+  .ql-foot { gap: 6px; padding-bottom: 0; }
+  .ql-foot-theme { height: 48px; }
+  .ql-foot-knob.down { top: 19px; }
+  .ql-foot-av { width: 32px; height: 32px; }
+}
+@media (max-height: 600px) {
+  .ql-rail { overflow-y: auto; overflow-x: hidden; scrollbar-width: none; }
+  .ql-rail::-webkit-scrollbar { display: none; }
+  .ql-rail-grp { flex-shrink: 0; }
+}
+
+/* Timekeeper toggle — Ms Minutes' admin mode (components/Header.jsx; 20 Nov, hourglass 22 Nov 2026).
+   A rail button like the rest. The hourglass's sand says which way it is set (top = off, bottom =
+   on, with a trickle), and the glass turns over when clicked, before the page reloads. */
+.ql-rail-btn.tk-toggle .tk-ic{display:inline-flex;transition:transform .4s cubic-bezier(.5,-.2,.3,1.25)}
+.ql-rail-btn.tk-toggle .tk-ic.tk-flip{transform:rotate(180deg)}
+.tk-hg{width:20px;height:20px}
+.tk-hg .tk-sand{opacity:.6}
+.tk-hg.on .tk-sand{opacity:.85}
+.tk-hg .tk-trickle{stroke-dasharray:1 1.6;animation:tk-trickle 1.1s linear infinite}
+@keyframes tk-trickle{to{stroke-dashoffset:-2.6}}
+.tk-chip{position:fixed;right:18px;bottom:18px;z-index:90;display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border-radius:999px;
+  background:var(--bg-surface,#141720);border:1px solid var(--border-color,#252836);color:var(--text-primary,#EEF0F8);
+  font:700 12px/1 'Nunito',system-ui,sans-serif;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.18)}
+.tk-chip svg{width:15px;height:15px;color:var(--text-accent,#7B6BF5)}
+.tk-chip b{font-weight:800;color:var(--text-accent,#7B6BF5)}
+.tk-chip:hover{border-color:var(--text-accent,#7B6BF5)}
+@media (prefers-reduced-motion:reduce){.ql-rail-btn.tk-toggle .tk-ic,.tk-hg .tk-trickle{transition:none;animation:none}}

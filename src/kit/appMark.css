@@ -1,0 +1,35 @@
+/* The app's own mark in the rail's logo space (shared/AppMark.jsx). `ql-mark` prefix.
+   The logo buttons keep their size, hover lift and "Back to apps" tooltip; their white
+   plate, border and padding step aside when a mark is inside. */
+.ql-mark {
+  position: absolute; inset: 0; border-radius: inherit; overflow: hidden;
+  display: grid; place-items: center;
+  background: var(--mk-bg);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), inset 0 0 0 1px rgba(255, 255, 255, .06);
+}
+/* !important on purpose: every rail has an older rule for the image in its logo button —
+   `.n-logo img`, `.nx3.qset .n-logo img`, `.ql-rail-logo img`, `.skynet-scope .logo img` —
+   that stretches it to 100% (some with object-fit: cover and their own radius), and those
+   load later or are more specific. The art must sit INSIDE the tile at its own scale, in
+   every app, whatever order the stylesheets land in. */
+.ql-mark > img, .ql-mark > svg, .ql-mark > .msmm-host {
+  width: var(--mk-scale) !important; height: var(--mk-scale) !important; max-width: none !important;
+  object-fit: contain !important; border-radius: 0 !important; display: block; margin: 0 !important; padding: 0 !important;
+}
+.ql-mark img { filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .3)); }
+/* Profile shows the person's own photo (profile/RailPhoto.jsx), edge to edge */
+.ql-mark.photo { background: var(--bg3, #141720); }
+.ql-mark.photo > img { width: 100% !important; height: 100% !important; object-fit: cover !important; filter: none; }
+/* the radar is thin grey lines: brighten it so it reads at 40px */
+.ql-mark.lift img { filter: brightness(1.9) contrast(1.15) drop-shadow(0 1px 2px rgba(0, 0, 0, .35)); }
+
+:is(.n-logo, .ql-rail-logo, .skynet-scope .logo, .westview-scope .brand-mark):has(> .ql-mark) {
+  position: relative; background: none; border: 0; padding: 0; overflow: hidden; animation: none;
+}
+.n-logo:has(> .ql-mark) { width: 40px; height: 40px; border-radius: 11px; box-shadow: 0 6px 16px -6px rgba(0, 0, 0, .5); }
+.skynet-scope .logo:has(> .ql-mark) { box-shadow: 0 6px 16px -6px rgba(0, 0, 0, .5); }
+:is(.n-logo, .skynet-scope .logo):has(> .ql-mark):hover { transform: translateY(-1px); box-shadow: 0 8px 20px -6px rgba(0, 0, 0, .55); }
+/* light mode: a tile may carry its own light gradient (AppMark MARKS.*.bgLight); the others keep theirs */
+:is(.light, body.light) .ql-mark { background: var(--mk-bg-light, var(--mk-bg)); }
+/* light mode: a softer shadow */
+:is(.light, body.light) :is(.n-logo, .ql-rail-logo, .skynet-scope .logo):has(> .ql-mark) { box-shadow: 0 4px 12px -4px rgba(15, 23, 42, .25); }
