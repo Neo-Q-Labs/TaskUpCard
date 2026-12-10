@@ -85,7 +85,7 @@ export default function Task({ me }) {
       <header className="cc-task-head">
         <div className="cc-task-id">
           <span className="mono cc-code">{t.code}</span>
-          {t.legacyCode && <span className="n-cs mono cc-was" title="Its code in TaskUpCard">was {t.legacyCode}</span>}
+          {t.legacyCode && t.legacyCode !== t.code && <span className="n-cs mono cc-was" title="Its code in TaskUpCard">was {t.legacyCode}</span>}
           <Badge tone={STATUS_OF[t.status].tone}>{STATUS_OF[t.status].label}</Badge>
           <Badge tone={PRIORITY_OF[t.priority].tone}>{PRIORITY_OF[t.priority].label}</Badge>
           {t.archived && <Badge tone="b-m">Archived</Badge>}
