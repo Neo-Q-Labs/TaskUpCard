@@ -222,12 +222,13 @@ function Activity({ id, nav }) {
           <div className="cc-sec">{h}<span className="mono n-cs"> · {list.length}</span></div>
           <ul>
             {list.map((x) => (
-              <li key={x.id}>
+              <li key={x.id} className={x.undone ? 'undone' : ''}>
                 <span className="cc-av sm">{initialsOf(x.by)}</span>
                 <button type="button" className="cc-pact-t" onClick={() => nav(`/tasks/${x.task.id}`)}>
                   <b>{x.by}</b> {ACTION[x.action] || x.action} <span className="mono">{x.task.code}</span> {x.task.title}
                   {x.action === 'status' && x.to ? <> → <Badge tone={STATUS_OF[x.to]?.tone || 'b-m'}>{STATUS_OF[x.to]?.label || x.to}</Badge></> : null}
                 </button>
+                {x.undone && <Badge tone="b-m">Undone</Badge>}
                 <time className="mono">{new Date(x.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</time>
               </li>
             ))}

@@ -957,3 +957,5 @@ button.cc-dot { cursor: pointer; }
 .cc-score-rings .sv-ring-c b { font-size: 15px; }
 .cc-score-nums { grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; }
 .cc-score-nums dd small { font-size: 11px; color: var(--tx3); }
+/* a project's activity: a line an undo took back stays, struck through */
+.cc-pact li.undone .cc-pact-t { text-decoration: line-through; color: var(--tx3); }

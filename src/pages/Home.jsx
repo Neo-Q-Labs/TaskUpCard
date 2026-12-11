@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../api.js';
-import { Badge, Empty, HeaderActions, HeaderSlotProvider, I, PageHeader, Skel, StatCard, Why } from '../kit/ui.jsx';
+import { Badge, Empty, HeaderActions, HeaderSlotProvider, I, PageHeader, Select, Skel, StatCard, Why } from '../kit/ui.jsx';
 import { Bars, Ring } from '../kit/viz.jsx';
 import { DayLanes } from '../viz2.jsx';
 import { NeedsList, useNeeds } from '../needs.jsx';
@@ -43,6 +43,10 @@ function StaffHome({ me }) {
   const role = me?.consoleRole;
   const [sp, setSp] = useSearchParams();
   const period = PERIODS.some((x) => x.value === sp.get('period')) ? sp.get('period') : '7d';
+  const project = /^[a-f0-9]{24}$/.test(sp.get('project') || '') ? sp.get('project') : '';
+  const [projects, setProjects] = useState([]);
+  useEffect(() => { api('/console/projects').then((x) => setProjects(x.projects || [])).catch(() => {}); }, []);
+  const pq = project ? `&project=${project}` : '';
   const [moved, setMoved] = useState('today');
   const [s, setS] = useState(null);
   const [dash, setDash] = useState(null);
@@ -50,14 +54,15 @@ function StaffHome({ me }) {
   const [live, setLive] = useState(null);
   const [err, setErr] = useState('');
   const [newTask, setNewTask] = useState(false);
-  const needs = useNeeds();
+  const needs = useNeeds(project);
   const load = useCallback(() => Promise.all([
-    api('/console/tasks/summary'),
-    api(`/console/dashboard?period=${period}&moved=${moved}`),
-    api(`/console/tasks?limit=500&status=${encodeURIComponent('open,in_progress,revision,submitted')}`),
-  ]).then(([sum, db, l]) => { setS(sum); setDash(db); setLive(l.tasks); setErr(''); }).catch((e) => setErr(e.message)), [period, moved]);
+    api(`/console/tasks/summary${project ? `?project=${project}` : ''}`),
+    api(`/console/dashboard?period=${period}&moved=${moved}${pq}`),
+    api(`/console/tasks?limit=500&status=${encodeURIComponent('open,in_progress,revision,submitted')}${pq}`),
+  ]).then(([sum, db, l]) => { setS(sum); setDash(db); setLive(l.tasks); setErr(''); }).catch((e) => setErr(e.message)), [period, moved, project, pq]);
   useEffect(() => { load(); window.addEventListener('cc:changed', load); return () => window.removeEventListener('cc:changed', load); }, [load]);
-  useEffect(() => { api('/console/reports').then(setRep).catch(() => setRep({})); }, []);
+  useEffect(() => { setRep(null); api(`/console/reports${project ? `?project=${project}` : ''}`).then(setRep).catch(() => setRep({})); }, [project]);
+  const setProject = (v) => { const n = new URLSearchParams(sp); if (v) n.set('project', v); else n.delete('project'); setSp(n, { replace: true }); };
   const setPeriod = (v) => { const n = new URLSearchParams(sp); if (v === '7d') n.delete('period'); else n.set('period', v); setSp(n, { replace: true }); };
   const first = String(me?.name || '').split(/\s+/)[0] || 'there';
   const go = (q = '') => nav(`/tasks${q}`);
@@ -93,11 +98,13 @@ function StaffHome({ me }) {
           why={`What needs you now, and how the work is going — across the projects you manage${role === 'admin' ? ' (every project, as an admin)' : ''}. Every card and row opens what it counts.`} />
         <HeaderActions>
           <div className="cc-hfilters">
+            <Select value={project} onChange={setProject} minWidth={190} placeholder="All projects"
+              options={[{ value: '', label: 'All projects' }, ...projects.map((p) => ({ value: p.id, label: p.name, sub: p.client || '' }))]} />
             <div className="n-seg" role="group" aria-label="Period">{PERIODS.map((x) => <button key={x.value} type="button" className={period === x.value ? 'on' : ''} onClick={() => setPeriod(x.value)}>{x.label}</button>)}</div>
             <button type="button" className="n-btn" onClick={() => setNewTask(true)}>{I.plus}New task</button>
           </div>
         </HeaderActions>
-        <p className="cc-greet">{greet()}, {first} — what needs you now, and how the work is going.</p>
+        <p className="cc-greet">{greet()}, {first} — what needs you now, and how the work is going{project ? <> on <b>{(projects.find((p) => p.id === project) || {}).name || 'this project'}</b></> : ''}.</p>
         {err ? <div className="n-card"><Empty icon={I.alert} title="Could not read your work" hint={err} /></div>
           : !dash || !s ? <HomeSkel tiles={4} lanes />
             : (
@@ -137,7 +144,7 @@ function StaffHome({ me }) {
                   <section className="n-card" aria-label="Load">
                     <div className="n-chd"><div><div className="n-ct">Who carries what<Why>Each person's open work by stage, with what is late and the hours they logged this week.</Why></div>
                       <div className="n-cs">{dash.people.length ? `${dash.people.length} ${dash.people.length === 1 ? 'person' : 'people'} on open work` : 'Nobody on open work'}</div></div>
-                      <span className="cc-key">{STAGE.map((x) => <span key={x.key}><i className={`t-${x.tone}`} />{x.label}</span>)}</span></div>
+                      {dash.people.length > 0 && <span className="cc-key">{STAGE.map((x) => <span key={x.key}><i className={`t-${x.tone}`} />{x.label}</span>)}</span>}</div>
                     {!dash.people.length ? <Empty icon={RI.people} title="Nobody on open work" hint="Assign tasks to freelancers and their load shows here." /> : (
                       <ul className="cc-load">
                         {dash.people.slice(0, 8).map((p) => (
@@ -175,7 +182,7 @@ function StaffHome({ me }) {
 
                 {/* the work done per project, by client — Hiring's requirements table */}
                 <section className="n-card cc-wd" aria-label="Projects — the work done">
-                  <div className="n-chd"><div><div className="n-ct">Projects — the work done<Why>{`Open work by stage on each project, what is late, and what was done and logged ${periodWord}. A row opens the project's tasks.`}</Why></div>
+                  <div className="n-chd"><div><div className="n-ct">Projects — the work done<Why>{`Open work by stage on each project, what is late, and what was done and logged ${periodWord}. A row opens the project.`}</Why></div>
                     <div className="n-cs">{(dash.projects || []).length} project{dash.projects.length === 1 ? '' : 's'} · done and hours {periodWord}</div></div></div>
                   <div className="cc-wd-wrap">
                     <table className="n-tbl cc-wd-t">
@@ -184,7 +191,7 @@ function StaffHome({ me }) {
                         {clients.map(([client, list]) => [
                           <tr key={`c-${client}`} className="cc-wd-client"><td colSpan={9}>{client}<span className="mono n-cs"> · {list.length}</span></td></tr>,
                           ...list.map((p) => (
-                            <tr key={p.id} className="cc-wd-row" tabIndex={0} onClick={() => go(`?view=table&project=${p.id}`)} onKeyDown={(e) => e.key === 'Enter' && go(`?view=table&project=${p.id}`)}>
+                            <tr key={p.id} className="cc-wd-row" tabIndex={0} onClick={() => nav(`/projects/${p.id}`)} onKeyDown={(e) => e.key === 'Enter' && nav(`/projects/${p.id}`)}>
                               <td><b>{p.name}</b></td>
                               {['open', 'in_progress', 'submitted', 'revision'].map((k) => <td key={k} className={`mono${p[k] ? '' : ' z'}`}>{p[k]}</td>)}
                               <td className={`mono${p.late ? ' bad' : ' z'}`}>{p.late}</td>

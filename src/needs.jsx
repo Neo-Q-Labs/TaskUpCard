@@ -36,10 +36,10 @@ export const ago = (d) => {
 export const waitedH = (d) => (d ? (Date.now() - new Date(d).getTime()) / 3600000 : 0);
 
 /* the feed, refreshed after any change in the app */
-export function useNeeds() {
+export function useNeeds(project = '') {
   const [d, setD] = useState(null);
   const [err, setErr] = useState('');
-  const load = useCallback(() => api('/console/needs').then((x) => { setD(x); setErr(''); }).catch((e) => setErr(e.message)), []);
+  const load = useCallback(() => api(`/console/needs${project ? `?project=${encodeURIComponent(project)}` : ''}`).then((x) => { setD(x); setErr(''); }).catch((e) => setErr(e.message)), [project]);
   useEffect(() => {
     load();
     window.addEventListener('cc:changed', load);
