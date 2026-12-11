@@ -31,7 +31,7 @@ export function LoadDots({ rows, onPick }) {
 }
 
 /** days: ['YYYY-MM-DD' …]; people: [{ id, name, tasks: [{ id, code, title, dueDate, overdue, status }] }] */
-export function DayLanes({ days, people, today, onOpen, dayLabel }) {
+export function DayLanes({ days, people, today, onOpen, dayLabel, who }) {
   return (
     <div className="cc-lanes" style={{ '--n': days.length }}>
       <div className="cc-lanes-h">
@@ -40,7 +40,7 @@ export function DayLanes({ days, people, today, onOpen, dayLabel }) {
       </div>
       {people.map((p) => (
         <div key={p.id} className="cc-lane">
-          <span className="cc-lane-who"><span className="cc-av sm">{initialsOf(p.name)}</span><b>{p.name}</b></span>
+          <span className="cc-lane-who"><span className="cc-av sm">{initialsOf(p.name)}</span>{who ? who(p) : <b>{p.name}</b>}</span>
           {days.map((d) => {
             const list = p.tasks.filter((t) => t.dueDate === d);
             return (

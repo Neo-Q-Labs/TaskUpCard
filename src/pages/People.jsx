@@ -3,10 +3,15 @@
    header filters, sorting, a saved default and bulk resend / remove. Onboarding is one dialog
    that says exactly what it will create before it does. */
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../api.js';
-import { Badge, DataTable, Empty, Field, HeaderActions, HeaderSlotProvider, I, Input, Modal, PageHeader, SegField, Select, useToast, DateField } from '../kit/ui.jsx';
-import { PeopleSkel } from './skeletons.jsx';
-import { ACCESS, dayText, initialsOf, useUndo } from '../parts.jsx';
+import { Badge, DataTable, Empty, Field, HeaderActions, HeaderSlotProvider, I, Input, Modal, ModuleSwitch, PageHeader, SegField, Select, useToast, DateField } from '../kit/ui.jsx';
+import { Band, Bars, Segments, Tile } from '../kit/viz.jsx';
+import { DayLanes } from '../viz2.jsx';
+import { PersonName } from '../person.jsx';
+import { shortDay } from '../taskModel.js';
+import { HomeSkel, PeopleSkel } from './skeletons.jsx';
+import { ACCESS, RI, dayText, initialsOf, useUndo } from '../parts.jsx';
 
 const contractText = (c) => {
   if (!c || (!c.pay && !c.from && !c.to)) return '';
@@ -16,7 +21,95 @@ const contractText = (c) => {
 };
 const VIEW_KEY = 'cc_people_view';
 
+const VIEWS = [
+  { value: 'workload', label: 'Workload', sub: 'Who carries what, and what falls due on whom in the next two weeks', icon: I.sched },
+  { value: 'directory', label: 'Directory', sub: 'Every freelancer on file and where their access stands', icon: RI.people },
+];
+const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
 export default function People() {
+  const [sp, setSp] = useSearchParams();
+  const tab = sp.get('view') === 'directory' ? 'directory' : 'workload';
+  const setTab = (v) => { const n = new URLSearchParams(sp); if (v === 'workload') n.delete('view'); else n.set('view', v); setSp(n, { replace: true }); };
+  const heading = <ModuleSwitch label="Show" options={VIEWS} value={tab} onChange={setTab} />;
+  return tab === 'workload' ? <Workload heading={heading} /> : <Directory heading={heading} />;
+}
+
+/* Workload — QLabs v4 §19 "who is where for the next weeks": a band of answers, then a row per
+   person and a column per day for the next fourteen, each due task a chip; names open the person. */
+function Workload({ heading }) {
+  const nav = useNavigate();
+  const [d, setD] = useState(null);
+  const [live, setLive] = useState(null);
+  const [folks, setFolks] = useState(null);
+  const [err, setErr] = useState('');
+  useEffect(() => {
+    let on = true;
+    const load = () => Promise.all([api('/console/dashboard'), api(`/console/tasks?limit=500&status=${encodeURIComponent('open,in_progress,revision,submitted')}`), api('/console/people')])
+      .then(([a, b, c]) => { if (on) { setD(a); setLive(b.tasks); setFolks(c.people); setErr(''); } }).catch((e) => on && setErr(e.message));
+    load();
+    window.addEventListener('cc:changed', load);
+    return () => { on = false; window.removeEventListener('cc:changed', load); };
+  }, []);
+  const today = d?.today;
+  const days = useMemo(() => (today ? Array.from({ length: 14 }, (_, i) => new Date(Date.parse(`${today}T00:00:00Z`) + i * 86400000).toISOString().slice(0, 10)) : []), [today]);
+  const lanes = useMemo(() => {
+    if (!d || !live || !folks) return [];
+    const m = new Map();
+    const row = (id, name) => { if (!m.has(id)) m.set(id, { id, name, tasks: [], load: null }); return m.get(id); };
+    (d.people || []).forEach((p) => { row(p.id, p.name).load = p; });
+    folks.filter((p) => p.access === 'active').forEach((p) => row(p.extId, p.name));
+    live.filter((t) => t.dueDate && t.dueDate <= days[days.length - 1]).forEach((t) => (t.assignees || []).forEach((a) => row(a.id, a.name).tasks.push(t)));
+    return [...m.values()].sort((a, b) => (b.load?.live || 0) - (a.load?.live || 0) || a.name.localeCompare(b.name));
+  }, [d, live, folks, days]);
+  const active = (folks || []).filter((p) => p.access === 'active').length;
+  const invited = (folks || []).filter((p) => p.access === 'invited').length;
+  const busy = (d?.people || []).filter((p) => p.live > 0);
+  const idle = lanes.filter((l) => !l.load?.live).length;
+  const lateBy = (d?.people || []).filter((p) => p.late).sort((a, b) => b.late - a.late);
+  const hoursBy = (d?.people || []).filter((p) => p.hoursWeek).sort((a, b) => b.hoursWeek - a.hoursWeek);
+  return (
+    <HeaderSlotProvider>
+      <div className="n-page">
+        <PageHeader title={heading} why="Who carries what on your projects, and what falls due on whom over the next two weeks. Late tasks before today sit on today's column. A name opens the person: their work here, hours, first-time approvals and how to reach them." />
+        {err ? <div className="n-card"><Empty icon={I.alert} title="Could not read the workload" hint={err} /></div>
+          : !d || !live || !folks ? <HomeSkel tiles={4} lanes />
+            : (
+              <div className="cc-stack">
+                <Band cols={4}>
+                  <Tile label="Freelancers" info="Freelancers who can open Command Console, and those with an invite still open." value={active} sub={`with access${invited ? ` · ${invited} invited` : ''}`} onClick={() => setTabDirectory(nav)}>
+                    <Segments legend={2} parts={[{ key: 'busy', label: 'On open work', n: busy.length, tone: 'd' }, { key: 'idle', label: 'Nothing open', n: idle, tone: 'mute' }]} />
+                  </Tile>
+                  <Tile label="Open work" info="Open tasks on your projects, by person." value={busy.reduce((s, p) => s + p.live, 0)} sub={`on ${busy.length} ${busy.length === 1 ? 'person' : 'people'}`}>
+                    <Bars rows={busy.map((p) => ({ key: p.id, label: p.name, n: p.live }))} max={3} />
+                  </Tile>
+                  <Tile label="Late" info="Open tasks past their due date, by person." value={lateBy.reduce((s, p) => s + p.late, 0)} sub={lateBy.length ? `with ${lateBy.length} ${lateBy.length === 1 ? 'person' : 'people'}` : 'nothing late'}>
+                    <Bars rows={lateBy.map((p) => ({ key: p.id, label: p.name, n: p.late, tone: 'bad' }))} max={3} />
+                    {!lateBy.length && <p className="cc-tile-quiet">Everyone is within their dates.</p>}
+                  </Tile>
+                  <Tile label="Hours this week" info="Hours logged on your projects this week, by person." value={Math.round(hoursBy.reduce((s, p) => s + p.hoursWeek, 0) * 100) / 100} unit=" h" sub={`by ${hoursBy.length} ${hoursBy.length === 1 ? 'person' : 'people'}`} onClick={() => nav('/hours')}>
+                    <Bars rows={hoursBy.map((p) => ({ key: p.id, label: p.name, n: p.hoursWeek }))} max={3} unit=" h" />
+                  </Tile>
+                </Band>
+                <section className="n-card" aria-label="The next two weeks">
+                  <div className="n-chd"><div><div className="n-ct">The next two weeks, by person</div><div className="n-cs mono">due {shortDay(days[0])} – {shortDay(days[13])} · late work sits on today</div></div>
+                    <button type="button" className="n-btn ghost sm" onClick={() => nav('/tasks?view=calendar')}>Calendar {I.chevR}</button></div>
+                  {!lanes.length ? <Empty icon={RI.people} title="Nobody yet" hint="Freelancers with access, and anyone on open work, show here." /> : (
+                    <DayLanes days={days} today={today} onOpen={(t) => nav(`/tasks/${t.id}`)}
+                      people={lanes.map((l) => ({ ...l, tasks: l.tasks.map((t) => (t.dueDate < today ? { ...t, dueDate: today } : t)) }))}
+                      dayLabel={(x) => (x === today ? 'Today' : `${DOW[new Date(`${x}T00:00:00Z`).getUTCDay()]} ${x.slice(8)}`)}
+                      who={(l) => <span className="cc-lane-name"><PersonName id={l.id} name={l.name} /><small className="mono">{l.load ? `${l.load.live} open${l.load.late ? ` · ${l.load.late} late` : ''} · ${l.load.hoursWeek} h` : 'nothing open'}</small></span>} />
+                  )}
+                </section>
+              </div>
+            )}
+      </div>
+    </HeaderSlotProvider>
+  );
+}
+const setTabDirectory = (nav) => nav('/people?view=directory');
+
+function Directory({ heading }) {
   const toast = useToast();
   const offerUndo = useUndo();
   const [rows, setRows] = useState(null);
@@ -78,7 +171,7 @@ export default function People() {
 
   const columns = [
     { key: 'name', label: 'Freelancer', render: (p) => (
-      <span className="cc-person"><span className="cc-av">{initialsOf(p.name)}</span><span><b>{p.name}</b><small className="mono">{p.extId}{p.email ? ` · ${p.email}` : ''}</small></span></span>
+      <span className="cc-person"><span className="cc-av">{initialsOf(p.name)}</span><span><PersonName id={p.extId} name={p.name} /><small className="mono">{p.extId}{p.email ? ` · ${p.email}` : ''}</small></span></span>
     ) },
     { key: 'track', label: 'Track', render: (p) => p.track || <span className="n-cs">—</span> },
     { key: 'access', label: 'Access', value: (p) => ['active', 'invited', 'revoked', 'none'].indexOf(p.access), render: (p) => <Badge tone={ACCESS[p.access].tone}>{ACCESS[p.access].label}</Badge> },
@@ -97,7 +190,7 @@ export default function People() {
   return (
     <HeaderSlotProvider>
     <div className="n-page">
-      <PageHeader title="People" why="The freelancers who can be given Command Console — every external trainer on file, and where their access stands. Onboarding sends an invite; the account opens their own work and nothing else." />
+      <PageHeader title={heading} why="The freelancers who can be given Command Console — every external trainer on file, and where their access stands. Onboarding sends an invite; the account opens their own work and nothing else." />
       <HeaderActions>
         <div className="cc-hfilters">
           {view === 'cards' && <div className="n-search cc-hsearch">{I.search}<input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find by name, id, track or skill" aria-label="Find a freelancer" /></div>}
@@ -127,7 +220,7 @@ export default function People() {
                       <article key={p.extId} className={`n-card cc-pcard${p.access === 'revoked' ? ' off' : ''}`} role="listitem">
                         <header>
                           <span className="cc-av lg">{initialsOf(p.name)}</span>
-                          <span className="cc-pcard-t"><b>{p.name}</b><small className="mono">{p.extId}</small></span>
+                          <span className="cc-pcard-t"><PersonName id={p.extId} name={p.name} /><small className="mono">{p.extId}</small></span>
                           <Badge tone={ACCESS[p.access].tone}>{ACCESS[p.access].label}</Badge>
                         </header>
                         <div className="cc-pcard-m">

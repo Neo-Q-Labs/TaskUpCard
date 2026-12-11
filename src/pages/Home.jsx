@@ -10,6 +10,7 @@ import { Bars, Ring } from '../kit/viz.jsx';
 import { DayLanes } from '../viz2.jsx';
 import { NeedsList, useNeeds } from '../needs.jsx';
 import TaskForm from '../taskForm.jsx';
+import { PersonName } from '../person.jsx';
 import { RI, initialsOf } from '../parts.jsx';
 import { shortDay } from '../taskModel.js';
 import { HomeSkel } from './skeletons.jsx';
@@ -141,7 +142,7 @@ function StaffHome({ me }) {
                       <ul className="cc-load">
                         {dash.people.slice(0, 8).map((p) => (
                           <li key={p.id}>
-                            <span className="cc-load-who"><span className="cc-av sm">{initialsOf(p.name)}</span><b>{p.name}</b></span>
+                            <span className="cc-load-who"><span className="cc-av sm">{initialsOf(p.name)}</span><PersonName id={p.id} name={p.name} /></span>
                             <span className="cc-load-bar" title={STAGE.map((x) => `${x.label}: ${p[x.key]}`).join(' · ')}>
                               {STAGE.map((x) => p[x.key] ? <i key={x.key} className={`t-${x.tone}`} style={{ width: `${(p[x.key] / topLoad) * 100}%` }} /> : null)}
                             </span>

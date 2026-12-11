@@ -21,6 +21,7 @@ import RailFlyout from './kit/RailFlyout.jsx';
 import WriteStatus from './kit/WriteStatus.jsx';
 import { Mark, RI, UndoProvider } from './parts.jsx';
 import { RecentButton } from './recent.jsx';
+import { PersonProvider } from './person.jsx';
 import { versionLabel, versionLong } from './version.js';
 import Login from './pages/Login.jsx';
 import Home from './pages/Home.jsx';
@@ -59,6 +60,7 @@ function Gate({ cls, title, text, onSignOut, onRetry }) {
 const TASK_VIEWS = [{ key: 'board', label: 'Board', icon: I.grid }, { key: 'table', label: 'Table', icon: I.programs }, { key: 'calendar', label: 'Calendar', icon: I.sched }];
 const INBOX_VIEWS = (manages) => [{ key: 'needs', label: 'Needs you', icon: I.alert }, { key: 'updates', label: 'Updates', icon: I.bell }, ...(manages ? [{ key: 'decided', label: 'Decided', icon: I.check }] : [])];
 const PROJECT_VIEWS = [{ key: 'cards', label: 'Projects', icon: I.grid }, { key: 'table', label: 'Table', icon: I.programs }];
+const PEOPLE_VIEWS = [{ key: 'workload', label: 'Workload', icon: I.sched }, { key: 'directory', label: 'Directory', icon: I.alloc }];
 const HOUR_VIEWS = [{ key: 'week', label: 'Week', icon: I.sched }, { key: 'table', label: 'Entries', icon: I.programs }];
 const REPORT_VIEWS = [{ key: 'charts', label: 'Reports', icon: I.dash }, { key: 'table', label: 'Table', icon: I.programs }];
 const SETTINGS_VIEWS = [{ key: 'settings', label: 'Settings', icon: I.gear }, { key: 'import', label: 'Import', icon: I.download }];
@@ -131,6 +133,7 @@ function Shell() {
       <AuthContext.Provider value={{ user }}>
         <ToastProvider>
           <UndoProvider>
+          <PersonProvider enabled={manages}>
           <WriteStatus />
           <div className="n-app">
             <aside className="n-sb">
@@ -152,7 +155,11 @@ function Shell() {
                     <NavLink to="/projects" className={({ isActive }) => `n-nav${isActive ? ' on' : ''}`}>{I.programs}<span className="n-tip">Projects</span></NavLink>
                   </RailFlyout>
                 )}
-                {manages && <NavLink to="/people" className={({ isActive }) => `n-nav${isActive ? ' on' : ''}`}>{RI.people}<span className="n-tip">People</span></NavLink>}
+                {manages && (
+                  <RailFlyout label="People" items={views('/people', PEOPLE_VIEWS)}>
+                    <NavLink to="/people" className={({ isActive }) => `n-nav${isActive ? ' on' : ''}`}>{RI.people}<span className="n-tip">People</span></NavLink>
+                  </RailFlyout>
+                )}
                 <RailFlyout label="Hours" items={views('/hours', HOUR_VIEWS)}>
                   <NavLink to="/hours" className={({ isActive }) => `n-nav${isActive ? ' on' : ''}`}>{I.clock}<span className="n-tip">Hours</span></NavLink>
                 </RailFlyout>
@@ -199,6 +206,7 @@ function Shell() {
               </Routes>
             </div>
           </div>
+          </PersonProvider>
           </UndoProvider>
         </ToastProvider>
       </AuthContext.Provider>

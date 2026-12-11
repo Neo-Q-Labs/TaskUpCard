@@ -8,14 +8,14 @@ import { shortDay, todayIso } from './taskModel.js';
 import { storageStatus } from './files.jsx';
 
 /* the hours rules (daily cap, edit window) as the settings say — they ride on the storage status */
-const hoursCfg = () => storageStatus().then((x) => x?.hours || { dailyCap: 12, editDays: 3 });
+export const hoursCfg = () => storageStatus().then((x) => x?.hours || { dailyCap: 12, editDays: 3 });
 export const hText = (h) => `${Number(h || 0).toLocaleString('en-GB', { maximumFractionDigits: 2 })} h`;
 const minus = (day, n) => new Date(Date.parse(`${day}T00:00:00Z`) - n * 86400000).toISOString().slice(0, 10);
 
-export function LogTimeDialog({ task, me, entry, people = [], onClose, onDone }) {
+export function LogTimeDialog({ task, me, entry, day = '', people = [], onClose, onDone }) {
   const toast = useToast();
   const manages = me.consoleRole === 'admin' || me.consoleRole === 'manager';
-  const [date, setDate] = useState(entry?.date || todayIso());
+  const [date, setDate] = useState(entry?.date || day || todayIso());
   const [hours, setHours] = useState(entry ? String(entry.hours) : '');
   const [note, setNote] = useState(entry?.note || '');
   const [person, setPerson] = useState(entry?.person?.id || (manages ? (task.assignees[0]?.id || me.employeeId) : me.employeeId));

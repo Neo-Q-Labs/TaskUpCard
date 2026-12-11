@@ -14,6 +14,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { api } from '../api.js';
 import { Badge, DataTable, Empty, I, MetaBar, Skel, ViewStrip } from '../kit/ui.jsx';
 import { Band, Bars, Ring, Segments, Tile } from '../kit/viz.jsx';
+import { PersonName } from '../person.jsx';
 import { RI, dayText, initialsOf } from '../parts.jsx';
 import { hText } from '../hours.jsx';
 import { Assignees } from './Tasks.jsx';
@@ -150,7 +151,7 @@ function LoadList({ people }) {
     <ul className="cc-load">
       {people.map((p) => (
         <li key={p.id}>
-          <span className="cc-load-who"><span className="cc-av sm">{initialsOf(p.name)}</span><b>{p.name}</b></span>
+          <span className="cc-load-who"><span className="cc-av sm">{initialsOf(p.name)}</span><PersonName id={p.id} name={p.name} /></span>
           <span className="cc-load-bar" title={STAGE.slice(0, 4).map((x) => `${x.label}: ${p[x.key]}`).join(' · ')}>
             {STAGE.slice(0, 4).map((x) => (p[x.key] ? <i key={x.key} className={`t-${x.tone}`} style={{ width: `${(p[x.key] / top) * 100}%` }} /> : null))}
           </span>
@@ -165,7 +166,7 @@ function LoadList({ people }) {
 function People({ d }) {
   const rows = d.people.map((p) => ({ ...p }));
   const columns = [
-    { key: 'name', label: 'Person', render: (r) => <span className="cc-load-who"><span className="cc-av sm">{initialsOf(r.name)}</span><b>{r.name}</b></span> },
+    { key: 'name', label: 'Person', render: (r) => <span className="cc-load-who"><span className="cc-av sm">{initialsOf(r.name)}</span><PersonName id={r.id} name={r.name} /></span> },
     { key: 'live', label: 'Open', render: (r) => <span className="mono">{r.live}</span> },
     { key: 'in_progress', label: 'In progress', render: (r) => <span className="mono">{r.in_progress}</span> },
     { key: 'submitted', label: 'In review', render: (r) => <span className="mono">{r.submitted}</span> },
