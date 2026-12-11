@@ -10,10 +10,12 @@ const Band = ({ n = 4 }) => (
   </section>
 );
 
-export const HomeSkel = ({ tiles = 4 }) => (
+/* Today and the Inbox: the band, the Needs-you list, then (Today) the week by person */
+export const HomeSkel = ({ tiles = 4, lanes = false }) => (
   <div role="status" aria-label="Loading" className="cc-stack">
     <Band n={tiles} />
     <div className="n-card cc-skel-list">{Array.from({ length: 4 }, (_, i) => <div key={i} className="cc-skel-row"><Skel w={58} h={12} /><Skel w="46%" h={12} /><Skel w={70} h={18} r={9} /></div>)}</div>
+    {lanes && <div className="n-card cc-skel-list">{Array.from({ length: 2 }, (_, i) => <div key={i} className="cc-skel-row"><Skel w={140} h={12} /><Skel w="70%" h={36} r={8} /></div>)}</div>}
   </div>
 );
 

@@ -20,6 +20,7 @@ import Loader from './kit/Loader.jsx';
 import RailFlyout from './kit/RailFlyout.jsx';
 import WriteStatus from './kit/WriteStatus.jsx';
 import { Mark, RI, UndoProvider } from './parts.jsx';
+import { RecentButton } from './recent.jsx';
 import { versionLabel, versionLong } from './version.js';
 import Login from './pages/Login.jsx';
 import Home from './pages/Home.jsx';
@@ -28,7 +29,6 @@ import Projects from './pages/Projects.jsx';
 import Tasks from './pages/Tasks.jsx';
 import Task from './pages/Task.jsx';
 import Inbox from './pages/Inbox.jsx';
-import Reviews from './pages/Reviews.jsx';
 import Hours from './pages/Hours.jsx';
 import Reports from './pages/Reports.jsx';
 import Settings from './pages/Settings.jsx';
@@ -54,6 +54,19 @@ function Gate({ cls, title, text, onSignOut, onRetry }) {
   );
 }
 
+/* each rail group's views — the same lists the pages' heading switches show */
+const TASK_VIEWS = [{ key: 'board', label: 'Board', icon: I.grid }, { key: 'table', label: 'Table', icon: I.programs }, { key: 'calendar', label: 'Calendar', icon: I.sched }];
+const INBOX_VIEWS = (manages) => [{ key: 'needs', label: 'Needs you', icon: I.alert }, { key: 'updates', label: 'Updates', icon: I.bell }, ...(manages ? [{ key: 'decided', label: 'Decided', icon: I.check }] : [])];
+const HOUR_VIEWS = [{ key: 'week', label: 'Week', icon: I.sched }, { key: 'table', label: 'Entries', icon: I.programs }];
+const REPORT_VIEWS = [{ key: 'charts', label: 'Reports', icon: I.dash }, { key: 'table', label: 'Table', icon: I.programs }];
+const SETTINGS_VIEWS = [{ key: 'settings', label: 'Settings', icon: I.gear }, { key: 'import', label: 'Import', icon: I.download }];
+
+/* /reviews and /reviews?tab=dates → the Inbox's Needs you */
+function ReviewsMoved() {
+  const loc = useLocation();
+  return <Navigate to={`/inbox?view=needs${/tab=dates/.test(loc.search) ? '&kind=date' : ''}`} replace />;
+}
+
 function Shell() {
   const nav = useNavigate();
   const loc = useLocation();
@@ -61,6 +74,9 @@ function Shell() {
   const invite = loc.pathname === '/accept'
     ? (() => { const p = new URLSearchParams(loc.search); return { email: p.get('email') || '', code: p.get('code') || '' }; })()
     : null;
+  /* a group's flyout items; the first view is the page's default (no ?view=) */
+  const views = (path, list) => list.map((v, i) => ({ key: v.key, label: v.label, icon: v.icon, to: i === 0 ? path : `${path}?view=${v.key}`,
+    on: loc.pathname === path && (i === 0 ? !/view=/.test(loc.search) || new RegExp(`view=${v.key}(&|$)`).test(loc.search) : new RegExp(`view=${v.key}(&|$)`).test(loc.search)) }));
   const [light, setLight] = useState(() => { try { return localStorage.getItem('cc_theme') !== 'dark'; } catch { return true; } });
   useEffect(() => {
     try { localStorage.setItem('cc_theme', light ? 'light' : 'dark'); } catch { /* private window */ }
@@ -87,8 +103,8 @@ function Shell() {
     if (!signedIn) return undefined;
     let live = true;
     const count = () => {
-      api('/console/inbox?unread=1&limit=1').then((d) => live && setUnread(d.unread || 0)).catch(() => {});
-      if (reviewer) api('/console/reviews/counts').then((d) => live && setWaiting((d.submissions || 0) + (d.dates || 0))).catch(() => {});
+      /* one number on the Inbox: everything that needs you (the same feed as the list) */
+      api('/console/needs').then((d) => { if (live) { setUnread(d.counts?.total || 0); setWaiting(d.counts?.review || 0); } }).catch(() => {});
     };
     count();
     const t = setInterval(() => { if (document.visibilityState === 'visible') count(); }, 60000);
@@ -121,23 +137,31 @@ function Shell() {
                   <Mark rail /><span className="n-tip">Command Console · {versionLabel()}</span>
                 </button>
                 <div className="n-sb-div" />
-                <NavLink to="/" end className={({ isActive }) => `n-nav${isActive ? ' on' : ''}`}>{I.dash}<span className="n-tip">Home</span></NavLink>
-                <RailFlyout label="Tasks" items={[
-                  { key: 'board', label: 'Board', icon: I.grid, to: '/tasks', on: loc.pathname === '/tasks' && !/view=(table|calendar)/.test(loc.search) },
-                  { key: 'table', label: 'Table', icon: I.programs, to: '/tasks?view=table', on: loc.pathname === '/tasks' && /view=table/.test(loc.search) },
-                  { key: 'calendar', label: 'Calendar', icon: I.sched, to: '/tasks?view=calendar', on: loc.pathname === '/tasks' && /view=calendar/.test(loc.search) },
-                ]}>
-                  <NavLink to="/tasks" className={({ isActive }) => `n-nav${isActive ? ' on' : ''}`}>{I.desk}<span className="n-tip">Tasks</span></NavLink>
+                {/* the rail is groups, not pages (QLabs v4 §9.4): each opens its views on hover, as Nexus's does */}
+                <NavLink to="/" end className={({ isActive }) => `n-nav${isActive ? ' on' : ''}`}>{I.dash}<span className="n-tip">Today</span></NavLink>
+                <RailFlyout label="Inbox" items={views('/inbox', INBOX_VIEWS(manages))}>
+                  <NavLink to="/inbox" className={({ isActive }) => `n-nav${isActive ? ' on' : ''}`}>{I.inbox}{unread > 0 && <span className="n-nav-badge">{unread > 99 ? '99+' : unread}</span>}<span className="n-tip">Inbox{unread ? ` · ${unread} need${unread === 1 ? 's' : ''} you` : ''}</span></NavLink>
                 </RailFlyout>
-                <NavLink to="/inbox" className={({ isActive }) => `n-nav${isActive ? ' on' : ''}`}>{I.inbox}{unread > 0 && <span className="n-nav-badge">{unread > 99 ? '99+' : unread}</span>}<span className="n-tip">Inbox{unread ? ` · ${unread} unread` : ''}</span></NavLink>
-                {manages && <NavLink to="/reviews" className={({ isActive }) => `n-nav${isActive ? ' on' : ''}`}>{I.audits}{waiting > 0 && <span className="n-nav-badge">{waiting > 99 ? '99+' : waiting}</span>}<span className="n-tip">Reviews{waiting ? ` · ${waiting} waiting` : ''}</span></NavLink>}
-                <NavLink to="/hours" className={({ isActive }) => `n-nav${isActive ? ' on' : ''}`}>{I.clock}<span className="n-tip">Hours</span></NavLink>
-                <NavLink to="/reports" className={({ isActive }) => `n-nav${isActive ? ' on' : ''}`}>{RI.reports}<span className="n-tip">Reports</span></NavLink>
-                {manages && <NavLink to="/people" className={({ isActive }) => `n-nav${isActive ? ' on' : ''}`}>{RI.people}<span className="n-tip">People</span></NavLink>}
+                <RailFlyout label={manages ? 'Tasks' : 'My tasks'} items={views('/tasks', TASK_VIEWS)}>
+                  <NavLink to="/tasks" className={({ isActive }) => `n-nav${isActive ? ' on' : ''}`}>{I.desk}<span className="n-tip">{manages ? 'Tasks' : 'My tasks'}</span></NavLink>
+                </RailFlyout>
                 {manages && <NavLink to="/projects" className={({ isActive }) => `n-nav${isActive ? ' on' : ''}`}>{I.programs}<span className="n-tip">Projects</span></NavLink>}
-                {me.consoleRole === 'admin' && <NavLink to="/settings" className={({ isActive }) => `n-nav${isActive ? ' on' : ''}`}>{I.gear}<span className="n-tip">Settings</span></NavLink>}
+                {manages && <NavLink to="/people" className={({ isActive }) => `n-nav${isActive ? ' on' : ''}`}>{RI.people}<span className="n-tip">People</span></NavLink>}
+                <RailFlyout label="Hours" items={views('/hours', HOUR_VIEWS)}>
+                  <NavLink to="/hours" className={({ isActive }) => `n-nav${isActive ? ' on' : ''}`}>{I.clock}<span className="n-tip">Hours</span></NavLink>
+                </RailFlyout>
+                <RailFlyout label="Reports" items={views('/reports', REPORT_VIEWS)}>
+                  <NavLink to="/reports" className={({ isActive }) => `n-nav${isActive ? ' on' : ''}`}>{RI.reports}<span className="n-tip">Reports</span></NavLink>
+                </RailFlyout>
               </div>
               <div className="n-sb-bot">
+                {/* utilities, as Nexus's foot: Recent (undo), then Settings for an admin */}
+                <RecentButton />
+                {me.consoleRole === 'admin' && (
+                  <RailFlyout label="Settings" items={views('/settings', SETTINGS_VIEWS)}>
+                    <NavLink to="/settings" className={({ isActive }) => `n-nav${isActive ? ' on' : ''}`}>{I.gear}<span className="n-tip">Settings</span></NavLink>
+                  </RailFlyout>
+                )}
                 <div className="ql-foot">
                   <button type="button" className="ql-foot-theme" onClick={() => setLight((x) => !x)} title="Toggle theme" aria-label="Toggle theme" aria-pressed={!light}>
                     <span className={`ql-foot-knob ${!light ? 'up' : 'down'}`} />
@@ -156,12 +180,13 @@ function Shell() {
                 <Route path="/" element={<Home me={me} />} />
                 <Route path="/tasks" element={<Tasks me={me} />} />
                 <Route path="/tasks/:id" element={<Task me={me} />} />
-                <Route path="/inbox" element={<Inbox />} />
+                <Route path="/inbox" element={<Inbox me={me} />} />
                 <Route path="/hours" element={<Hours me={me} />} />
                 <Route path="/reports" element={<Reports me={me} />} />
                 {manages && <Route path="/people" element={<People />} />}
                 {manages && <Route path="/projects" element={<Projects />} />}
-                {manages && <Route path="/reviews" element={<Reviews />} />}
+                {/* Reviews folded into the Inbox (11 Dec 2026); old links and mail links land on the same queue */}
+                <Route path="/reviews" element={<ReviewsMoved />} />
                 {me.consoleRole === 'admin' && <Route path="/settings" element={<Settings />} />}
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
