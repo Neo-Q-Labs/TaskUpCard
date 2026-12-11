@@ -49,7 +49,7 @@ export function useNeeds() {
 }
 
 /* the line under a row's title: the fact that makes it need you */
-function fact(x) {
+export function fact(x) {
   switch (x.kind) {
     case 'review': return `${x.by} · round ${x.round}${x.files ? ` · ${x.files} file${x.files === 1 ? '' : 's'}` : ''} · waiting ${ago(x.at).replace(' ago', '')}`;
     case 'date': return `${x.by} asks ${x.from ? shortDay(x.from) : 'no date'} → ${shortDay(x.to)} · “${x.reason}”`;
@@ -144,12 +144,11 @@ export function NeedsList({ items, limit = 0, grouped = false, pickable = false,
   );
 }
 
-/* ── the review desk's dialog ─────────────────────────────────────────────────────────────── */
-function ReviewDialog({ queue, at, onMove, onClose }) {
+/* ── the review desk: one pane, shown in the Inbox's reader and in Today's dialog ─────────── */
+export function ReviewPane({ item, onDecided, extra = null, keys = true }) {
   const nav = useNavigate();
   const toast = useToast();
   const offerUndo = useUndo();
-  const item = queue[at];
   const [d, setD] = useState(null);
   const [err, setErr] = useState('');
   const [mode, setMode] = useState('');       // '' · 'back' (writing what to change)
@@ -170,33 +169,28 @@ function ReviewDialog({ queue, at, onMove, onClose }) {
       toast(said, { tone: 'success' });
       if (r.__undo) offerUndo(r, said);
       window.dispatchEvent(new Event('cc:changed')); window.dispatchEvent(new Event('cc:inbox'));
-      if (queue.length > 1) onMove(at >= queue.length - 1 ? at - 1 : at); else onClose();
+      onDecided?.();
     } catch (e) { toast(e.message, { tone: 'error' }); }
     setBusy(false);
   };
-  /* keys: J / K through the queue, A approve, S send back — never while typing */
+  /* A approves, S starts a send-back — never while typing */
   useEffect(() => {
+    if (!keys) return undefined;
     const h = (e) => {
       if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.metaKey || e.ctrlKey || e.altKey) return;
       const k = e.key.toLowerCase();
-      if (k === 'j' && at < queue.length - 1) onMove(at + 1);
-      else if (k === 'k' && at > 0) onMove(at - 1);
-      else if (k === 'a' && d) decide('approved');
-      else if (k === 's' && d) setMode('back');
-      else return;
-      e.preventDefault();
+      if (k === 'a' && d && !mode) { e.preventDefault(); decide('approved'); }
+      else if (k === 's' && d) { e.preventDefault(); setMode('back'); }
     };
     document.addEventListener('keydown', h);
     return () => document.removeEventListener('keydown', h);
   });
   const t = d?.task;
-  const sub = d?.submissions?.find((s) => s.id === item.ref) || null;
-  const earlier = (d?.submissions || []).filter((s) => s.id !== item.ref && s.decision !== 'pending');
+  const sub = d?.submissions?.find((x) => x.id === item.ref) || null;
+  const earlier = (d?.submissions || []).filter((x) => x.id !== item.ref && x.decision !== 'pending');
   const files = (sub?.files || []).map((f) => (typeof f === 'string' ? (d?.files || []).find((x) => x.id === f) || { id: f, name: 'File' } : f));
-  const logged = t?.actualHours || 0;
   return (
-    <Modal eyebrow={`${item.task.code} · ${at + 1} of ${queue.length}`} title={item.task.title} size="lg" onClose={onClose}
-      sub={`${item.by} · round ${item.round} · handed in ${ago(item.at)}${item.task.project?.name ? ` · ${item.task.project.name}` : ''}`}>
+    <div className="cc-rv">
       <div className="cc-rd">
         {err ? <Empty icon={I.alert} title="Could not open the task" hint={err} />
           : !d ? <div className="cc-rd-skel"><Skel h={16} w="40%" /><Skel h={64} /><Skel h={16} w="30%" /><Skel h={90} /></div>
@@ -207,7 +201,7 @@ function ReviewDialog({ queue, at, onMove, onClose }) {
                   <p className="cc-rd-note">“{sub?.note || item.note || 'No note'}”</p>
                   <div className="cc-rd-facts mono">
                     {(sub?.hours ?? item.hours) ? <span>{hText(sub?.hours ?? item.hours)} this round</span> : null}
-                    <span>{hText(logged)} logged of {t.estimateHours ? hText(t.estimateHours) : 'no estimate'}</span>
+                    <span>{hText(t.actualHours || 0)} logged of {t.estimateHours ? hText(t.estimateHours) : 'no estimate'}</span>
                     <span>{t.dueDate ? dueWord(t.dueDate, 'in_progress') : 'no due date'}</span>
                   </div>
                   {files.length ? (
@@ -227,9 +221,9 @@ function ReviewDialog({ queue, at, onMove, onClose }) {
                 {earlier.length > 0 && (
                   <section className="cc-rd-sec">
                     <div className="cc-rd-h">Earlier rounds</div>
-                    <ol className="cc-rd-rounds">{earlier.map((s) => (
-                      <li key={s.id}><span className="cc-av sm">{initialsOf(s.decidedBy?.name || '')}</span>
-                        <span><b>Round {s.round}</b> · {s.decision === 'revision' ? 'sent back' : s.decision} {s.decidedAt ? ago(s.decidedAt) : ''}{s.reason ? <> — “{s.reason}”</> : null}</span></li>
+                    <ol className="cc-rd-rounds">{earlier.map((x) => (
+                      <li key={x.id}><span className="cc-av sm">{initialsOf(x.decidedBy?.name || '')}</span>
+                        <span><b>Round {x.round}</b> · {x.decision === 'revision' ? 'sent back' : x.decision} {x.decidedAt ? ago(x.decidedAt) : ''}{x.reason ? <> — “{x.reason}”</> : null}</span></li>
                     ))}</ol>
                   </section>
                 )}
@@ -244,9 +238,8 @@ function ReviewDialog({ queue, at, onMove, onClose }) {
       </div>
       <div className="cc-rd-act">
         <span className="cc-rd-nav">
-          <button type="button" className="n-btn sm ghost" disabled={at === 0} onClick={() => onMove(at - 1)} title="Previous (K)">{I.chevL}</button>
-          <button type="button" className="n-btn sm ghost" disabled={at >= queue.length - 1} onClick={() => onMove(at + 1)} title="Next (J)">{I.chevR}</button>
-          <button type="button" className="n-btn sm ghost" onClick={() => { onClose(); nav(`/tasks/${item.task.id}`); }}>Open the task</button>
+          {extra}
+          <button type="button" className="n-btn sm ghost" onClick={() => nav(`/tasks/${item.task.id}`)}>Open the task</button>
         </span>
         {mode === 'back' ? (
           <span className="cc-rd-dec">
@@ -260,6 +253,31 @@ function ReviewDialog({ queue, at, onMove, onClose }) {
           </span>
         )}
       </div>
+    </div>
+  );
+}
+
+/* Today's dialog over the same pane: J / K step through the queue */
+function ReviewDialog({ queue, at, onMove, onClose }) {
+  const item = queue[at];
+  useEffect(() => {
+    const h = (e) => {
+      if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.metaKey || e.ctrlKey || e.altKey) return;
+      const k = e.key.toLowerCase();
+      if (k === 'j' && at < queue.length - 1) { e.preventDefault(); onMove(at + 1); }
+      else if (k === 'k' && at > 0) { e.preventDefault(); onMove(at - 1); }
+    };
+    document.addEventListener('keydown', h);
+    return () => document.removeEventListener('keydown', h);
+  });
+  const after = () => { if (queue.length > 1) onMove(at >= queue.length - 1 ? at - 1 : at); else onClose(); };
+  return (
+    <Modal eyebrow={`${item.task.code} · ${at + 1} of ${queue.length}`} title={item.task.title} size="lg" onClose={onClose}
+      sub={`${item.by} · round ${item.round} · handed in ${ago(item.at)}${item.task.project?.name ? ` · ${item.task.project.name}` : ''}`}>
+      <ReviewPane item={item} onDecided={after} extra={<>
+        <button type="button" className="n-btn sm ghost" disabled={at === 0} onClick={() => onMove(at - 1)} title="Previous (K)">{I.chevL}</button>
+        <button type="button" className="n-btn sm ghost" disabled={at >= queue.length - 1} onClick={() => onMove(at + 1)} title="Next (J)">{I.chevR}</button>
+      </>} />
     </Modal>
   );
 }
