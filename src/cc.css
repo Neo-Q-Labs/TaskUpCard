@@ -32,7 +32,6 @@
 }
 .nx3.cc .n-nav:hover, .nx3.cc .n-nav.on, .nx3.cc .n-title b, .nx3.cc .n-btn.ghost:hover,
 .nx3.cc .n-seg button.on, .nx3.cc .n-tabs button.on, .nx3.cc .n-stat-l svg { color: var(--ac-fg) !important; }
-.nx3.cc .n-nav.on::before { background: var(--ac-fg); }
 .nx3.cc .n-btn:not(.ghost), .nx3.cc .n-av { color: var(--ac-on); }
 .nx3.cc .ql-loader, .cc-si .ql-loader { --neon: var(--cc-neon); --neon-soft: var(--cc-neon-soft); --neon-core: var(--cc-neon-core); }
 /* the kit's loader stage keeps Nexus green in its grid and stroke — cobalt here */
@@ -47,9 +46,9 @@
 }
 .nx3.cc.light { --bg-surface: #FFFFFF; --tx3: #64748B; }   /* light hints: the suite's #64748B, 4.6:1 on white (the kit's #8592A6 is 3:1) */
 .nx3.cc.light .ql-foot-knob { box-shadow: 0 1px 3px rgba(15, 23, 42, .18); }
-/* rail icons at the kit's 20px — the kit's own `svg:not([class])` 1em rule outranks `.n-nav svg`,
-   which left the rail at 16px and the sign-out icon at 13px */
-.nx3.cc .n-sb .n-nav svg { width: 20px; height: 20px; }
+/* rail icons at Nexus's size (16px, stroke 1.7, measured on Nexus 11 Dec) — every rail entry, the
+   sign-out included, so none sits at the button's own 13px */
+.nx3.cc .n-sb .n-nav svg { width: 16px; height: 16px; stroke-width: 1.7; }
 /* phone top rail (the kit turns the rail into a row at 720px): items keep their size and the row
    scrolls — they were shrinking instead, which cut the logo tile to a sliver and squeezed the icons */
 @media (max-width: 720px) {
@@ -68,12 +67,11 @@
 
 /* ── the mark: a prompt glyph in a cobalt tile ── */
 .cc-mark { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 11px;
-  background: linear-gradient(150deg, var(--cc-main-2), var(--cc-main)); color: #fff;
+  background: linear-gradient(155deg, #3B82F6 0%, #2563EB 52%, #1E3A8A 100%); color: #fff;
   font: 800 17px/1 'JetBrains Mono', ui-monospace, monospace; letter-spacing: -.06em;
   box-shadow: 0 6px 16px -6px var(--cc-glow); }
 .cc-mark.lg { width: 56px; height: 56px; border-radius: 15px; font-size: 24px; }
-.cc-mark span { transform: translateY(-1px); }
-.nx3.cc .n-logo { background: none; border: 0; padding: 0; width: auto; height: auto; box-shadow: none; }
+.cc-mark img { width: 62%; height: 62%; display: block; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .3)); }
 
 /* rail: sign-out neutral at rest, red only on hover */
 .nx3.cc .cc-signout:hover { color: var(--bad) !important; background: rgba(239, 68, 68, .12) !important; }
@@ -649,3 +647,7 @@
   .cc-imp-steps { grid-template-columns: 1fr 1fr; }
   .cc-imp-grid { grid-template-columns: 1fr; }
 }
+
+/* ── answer bands: the number stays in the text colour, tone lives in the drawing (QLabs v4 §9.3, §18).
+   The kit tints a warn/bad tile's number; the canon says no — one rule here covers every band. ── */
+.nx3.cc .sv-tile.warn .sv-v, .nx3.cc .sv-tile.bad .sv-v, .nx3.cc.light .sv-tile.warn .sv-v { color: var(--tx); }

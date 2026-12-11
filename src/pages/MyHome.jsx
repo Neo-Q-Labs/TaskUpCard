@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../api.js';
 import { Badge, Empty, HeaderSlotProvider, I, PageHeader, Skel } from '../kit/ui.jsx';
-import { Band, Columns, Tile } from '../kit/viz.jsx';
+import { Band, Bars, Columns, Segments, Tile } from '../kit/viz.jsx';
 import { ACCESS, dayText, initialsOf } from '../parts.jsx';
 import { MyHomeSkel } from './skeletons.jsx';
 import { hText } from '../hours.jsx';
@@ -63,6 +63,9 @@ export default function MyHome({ me }) {
   const first = String(me?.name || '').split(/\s+/)[0] || 'there';
   const open = (id) => nav(`/tasks/${id}`);
   const k = d?.counts;
+  /* the next seven days' due counts, today first, from the due list (it holds everything due this week) */
+  const next7 = d ? Array.from({ length: 7 }, (_, i) => { const iso = new Date(Date.parse(`${d.today}T00:00:00Z`) + i * 86400000).toISOString().slice(0, 10); return { date: iso, n: d.due.filter((x) => (x.task?.dueDate || x.dueDate) === iso).length }; }) : [];
+  const todayIx = d ? d.hours.days.indexOf(d.today) : -1;
   return (
     <HeaderSlotProvider>
       <div className="n-page">
@@ -73,17 +76,26 @@ export default function MyHome({ me }) {
             : (
               <>
                 <Band cols={5}>
-                  <Tile label="Due today" info="Your tasks due today that are not handed in yet." value={k.today}
-                    sub={k.late ? `and ${k.late} late` : k.week ? `${k.week} more this week` : 'nothing else this week'} tone={k.late ? 'bad' : ''} onClick={() => nav('/tasks?view=calendar')} />
-                  <Tile label="Sent back" info="Work the reviewer sent back with what to change. Start it again, then submit." value={k.sentBack}
-                    tone={k.sentBack ? 'warn' : ''} sub={k.sentBack ? 'the reviewer’s notes are below' : 'nothing sent back'} onClick={() => nav('/tasks?view=board')} />
-                  <Tile label="With the reviewer" info="Rounds you handed in that are waiting for a decision." value={k.waiting}
-                    sub={k.waiting ? `oldest ${ago(d.waiting[0].at)}` : 'nothing waiting'} />
-                  <Tile label="Date requests" info="Due dates you asked to move that are still waiting for an answer." value={k.dateOpen}
-                    sub={d.dateRequests.length > k.dateOpen ? `${d.dateRequests.length - k.dateOpen} answered recently` : k.dateOpen ? 'waiting for an answer' : 'none open'} />
-                  <Tile label="Hours this week" info="Hours you logged this week, Monday to Sunday." value={hText(d.hours.total).replace(' h', '')} unit=" h"
-                    sub={d.hours.total ? 'by day, Monday first' : 'nothing logged yet'} onClick={() => nav('/hours')}>
-                    <Columns height={36} cols={d.hours.byDay.map((n, i) => ({ key: d.hours.days[i], label: '', n, title: `${DOW[i]} ${shortDay(d.hours.days[i])}: ${hText(n)}` }))} />
+                  {/* QLabs v4 §18: white numbers, a drawing in every tile, tone only in the drawing */}
+                  <Tile label="Due today" info="Your tasks due today that are not handed in yet — the columns are late work, then the next seven days." value={k.today}
+                    sub={k.late ? `and ${k.late} late` : k.week ? `${k.week} more this week` : 'nothing else this week'} onClick={() => nav('/tasks?view=calendar')}>
+                    <Columns height={40} cols={[{ key: 'late', label: 'Late', n: k.late, tone: 'bad', title: `Late: ${k.late}` }, ...next7.map((x, i) => ({ key: x.date, label: i === 0 ? 'Today' : DOW[(new Date(`${x.date}T00:00:00Z`).getUTCDay() + 6) % 7].slice(0, 1), n: x.n, tone: i === 0 && x.n ? 'warn' : 'd', title: `${shortDay(x.date)}: ${x.n}` }))]} />
+                  </Tile>
+                  <Tile label="Sent back" info="Work the reviewer sent back with what to change. Start it again, then submit — the bar is which round each one came back on." value={k.sentBack}
+                    sub={k.sentBack ? 'the reviewer’s notes are below' : 'nothing sent back'} onClick={() => nav('/tasks?view=board')}>
+                    <Segments legend={3} parts={[1, 2, 3].map((r) => ({ key: `r${r}`, label: r === 3 ? 'Round 3+' : `Round ${r}`, n: d.sentBack.filter((x) => (r === 3 ? (x.round || 1) >= 3 : (x.round || 1) === r)).length, tone: r === 1 ? 'warn' : 'bad' }))} />
+                  </Tile>
+                  <Tile label="With the reviewer" info="Rounds you handed in that are waiting for a decision — the bars are how long each has waited." value={k.waiting}
+                    sub={k.waiting ? `oldest ${ago(d.waiting[0].at)}` : 'nothing waiting'}>
+                    {d.waiting.length ? <Bars max={3} unit=" h" rows={d.waiting.map((x) => ({ key: x.id, label: x.task.code || x.task.title, n: Math.round(x.waitedHours), tone: x.waitedHours > 48 ? 'warn' : '' }))} /> : <Columns height={40} cols={[0, 0, 0, 0, 0].map((n, i) => ({ key: i, label: '', n }))} />}
+                  </Tile>
+                  <Tile label="Date requests" info="Due dates you asked to move: still waiting, accepted or declined." value={k.dateOpen}
+                    sub={d.dateRequests.length > k.dateOpen ? `${d.dateRequests.length - k.dateOpen} answered recently` : k.dateOpen ? 'waiting for an answer' : 'none open'}>
+                    <Segments legend={3} parts={[{ key: 'open', label: 'Waiting', n: k.dateOpen, tone: 'warn' }, { key: 'ok', label: 'Accepted', n: d.dateRequests.filter((x) => x.state === 'accepted').length, tone: 'ok' }, { key: 'no', label: 'Declined', n: d.dateRequests.filter((x) => x.state === 'declined').length, tone: 'bad' }]} />
+                  </Tile>
+                  <Tile label="Hours this week" info="Hours you logged this week, Monday to Sunday — one column a day." value={hText(d.hours.total).replace(' h', '')} unit="h"
+                    sub={d.hours.total ? `${hText(d.hours.byDay[todayIx] || 0)} today` : 'nothing logged yet'} onClick={() => nav('/hours')}>
+                    <Columns height={40} cols={d.hours.byDay.map((n, i) => ({ key: d.hours.days[i], label: DOW[i].slice(0, 1), n, tone: i === todayIx ? 'ok' : 'd', title: `${DOW[i]} ${shortDay(d.hours.days[i])}: ${hText(n)}` }))} />
                   </Tile>
                 </Band>
 

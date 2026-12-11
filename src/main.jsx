@@ -3,7 +3,6 @@ import './installGuard.js';
 import { StrictMode, useCallback, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Navigate, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
-import { ChartBarIcon, CheckBadgeIcon, ClockIcon, Cog6ToothIcon, FolderIcon, HomeIcon, InboxIcon, PowerIcon, RectangleStackIcon, UsersIcon } from '@heroicons/react/24/outline';
 /* the vendored kit (refreshed, never edited), then Command Console's host layer — the accent lives in cc.css */
 import './kit/nexus.css';
 import './kit/rail.css';
@@ -20,7 +19,7 @@ import { I, ToastProvider } from './kit/ui.jsx';
 import Loader from './kit/Loader.jsx';
 import RailFlyout from './kit/RailFlyout.jsx';
 import WriteStatus from './kit/WriteStatus.jsx';
-import { Mark, UndoProvider } from './parts.jsx';
+import { Mark, RI, UndoProvider } from './parts.jsx';
 import { versionLabel, versionLong } from './version.js';
 import Login from './pages/Login.jsx';
 import Home from './pages/Home.jsx';
@@ -119,24 +118,24 @@ function Shell() {
             <aside className="n-sb">
               <div className="n-sb-top">
                 <button type="button" className="n-logo" title="Command Console" onClick={() => nav('/')}>
-                  <Mark /><span className="n-tip">Command Console · {versionLabel()}</span>
+                  <Mark rail /><span className="n-tip">Command Console · {versionLabel()}</span>
                 </button>
                 <div className="n-sb-div" />
-                <NavLink to="/" end className={({ isActive }) => `n-nav${isActive ? ' on' : ''}`}><HomeIcon /><span className="n-tip">Home</span></NavLink>
+                <NavLink to="/" end className={({ isActive }) => `n-nav${isActive ? ' on' : ''}`}>{I.dash}<span className="n-tip">Home</span></NavLink>
                 <RailFlyout label="Tasks" items={[
                   { key: 'board', label: 'Board', icon: I.grid, to: '/tasks', on: loc.pathname === '/tasks' && !/view=(table|calendar)/.test(loc.search) },
                   { key: 'table', label: 'Table', icon: I.programs, to: '/tasks?view=table', on: loc.pathname === '/tasks' && /view=table/.test(loc.search) },
                   { key: 'calendar', label: 'Calendar', icon: I.sched, to: '/tasks?view=calendar', on: loc.pathname === '/tasks' && /view=calendar/.test(loc.search) },
                 ]}>
-                  <NavLink to="/tasks" className={({ isActive }) => `n-nav${isActive ? ' on' : ''}`}><RectangleStackIcon /><span className="n-tip">Tasks</span></NavLink>
+                  <NavLink to="/tasks" className={({ isActive }) => `n-nav${isActive ? ' on' : ''}`}>{I.desk}<span className="n-tip">Tasks</span></NavLink>
                 </RailFlyout>
-                <NavLink to="/inbox" className={({ isActive }) => `n-nav${isActive ? ' on' : ''}`}><InboxIcon />{unread > 0 && <span className="n-nav-badge">{unread > 99 ? '99+' : unread}</span>}<span className="n-tip">Inbox{unread ? ` · ${unread} unread` : ''}</span></NavLink>
-                {manages && <NavLink to="/reviews" className={({ isActive }) => `n-nav${isActive ? ' on' : ''}`}><CheckBadgeIcon />{waiting > 0 && <span className="n-nav-badge">{waiting > 99 ? '99+' : waiting}</span>}<span className="n-tip">Reviews{waiting ? ` · ${waiting} waiting` : ''}</span></NavLink>}
-                <NavLink to="/hours" className={({ isActive }) => `n-nav${isActive ? ' on' : ''}`}><ClockIcon /><span className="n-tip">Hours</span></NavLink>
-                <NavLink to="/reports" className={({ isActive }) => `n-nav${isActive ? ' on' : ''}`}><ChartBarIcon /><span className="n-tip">Reports</span></NavLink>
-                {manages && <NavLink to="/people" className={({ isActive }) => `n-nav${isActive ? ' on' : ''}`}><UsersIcon /><span className="n-tip">People</span></NavLink>}
-                {manages && <NavLink to="/projects" className={({ isActive }) => `n-nav${isActive ? ' on' : ''}`}><FolderIcon /><span className="n-tip">Projects</span></NavLink>}
-                {me.consoleRole === 'admin' && <NavLink to="/settings" className={({ isActive }) => `n-nav${isActive ? ' on' : ''}`}><Cog6ToothIcon /><span className="n-tip">Settings</span></NavLink>}
+                <NavLink to="/inbox" className={({ isActive }) => `n-nav${isActive ? ' on' : ''}`}>{I.inbox}{unread > 0 && <span className="n-nav-badge">{unread > 99 ? '99+' : unread}</span>}<span className="n-tip">Inbox{unread ? ` · ${unread} unread` : ''}</span></NavLink>
+                {manages && <NavLink to="/reviews" className={({ isActive }) => `n-nav${isActive ? ' on' : ''}`}>{I.audits}{waiting > 0 && <span className="n-nav-badge">{waiting > 99 ? '99+' : waiting}</span>}<span className="n-tip">Reviews{waiting ? ` · ${waiting} waiting` : ''}</span></NavLink>}
+                <NavLink to="/hours" className={({ isActive }) => `n-nav${isActive ? ' on' : ''}`}>{I.clock}<span className="n-tip">Hours</span></NavLink>
+                <NavLink to="/reports" className={({ isActive }) => `n-nav${isActive ? ' on' : ''}`}>{RI.reports}<span className="n-tip">Reports</span></NavLink>
+                {manages && <NavLink to="/people" className={({ isActive }) => `n-nav${isActive ? ' on' : ''}`}>{RI.people}<span className="n-tip">People</span></NavLink>}
+                {manages && <NavLink to="/projects" className={({ isActive }) => `n-nav${isActive ? ' on' : ''}`}>{I.programs}<span className="n-tip">Projects</span></NavLink>}
+                {me.consoleRole === 'admin' && <NavLink to="/settings" className={({ isActive }) => `n-nav${isActive ? ' on' : ''}`}>{I.gear}<span className="n-tip">Settings</span></NavLink>}
               </div>
               <div className="n-sb-bot">
                 <div className="ql-foot">
@@ -146,7 +145,7 @@ function Shell() {
                     <svg className={`ql-foot-ic ${light ? 'on' : ''}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="4" /><path d="M12 2v2m0 16v2m10-10h-2M4 12H2m15.5-6.5l-1.5 1.5M8 16l-1.5 1.5m11 0L16 16M8 8L6.5 6.5" strokeLinecap="round" /></svg>
                   </button>
                   {/* no app drawer to sign out from, so the rail carries it */}
-                  <button type="button" className="n-nav cc-signout" onClick={signOut} aria-label="Sign out"><PowerIcon /><span className="n-tip">Sign out</span></button>
+                  <button type="button" className="n-nav cc-signout" onClick={signOut} aria-label="Sign out">{RI.power}<span className="n-tip">Sign out</span></button>
                   <div className="ql-foot-av" title={`${me.name || ''}${me.employeeId ? ` · ${me.employeeId}` : ''}`}>{initials(me.name)}</div>
                   <div className="ql-foot-ver" title={versionLong()}>{versionLabel()}</div>
                 </div>
