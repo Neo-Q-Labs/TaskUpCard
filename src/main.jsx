@@ -26,6 +26,7 @@ import Login from './pages/Login.jsx';
 import Home from './pages/Home.jsx';
 import People from './pages/People.jsx';
 import Projects from './pages/Projects.jsx';
+import Project from './pages/Project.jsx';
 import Tasks from './pages/Tasks.jsx';
 import Task from './pages/Task.jsx';
 import Inbox from './pages/Inbox.jsx';
@@ -57,6 +58,7 @@ function Gate({ cls, title, text, onSignOut, onRetry }) {
 /* each rail group's views — the same lists the pages' heading switches show */
 const TASK_VIEWS = [{ key: 'board', label: 'Board', icon: I.grid }, { key: 'table', label: 'Table', icon: I.programs }, { key: 'calendar', label: 'Calendar', icon: I.sched }];
 const INBOX_VIEWS = (manages) => [{ key: 'needs', label: 'Needs you', icon: I.alert }, { key: 'updates', label: 'Updates', icon: I.bell }, ...(manages ? [{ key: 'decided', label: 'Decided', icon: I.check }] : [])];
+const PROJECT_VIEWS = [{ key: 'cards', label: 'Projects', icon: I.grid }, { key: 'table', label: 'Table', icon: I.programs }];
 const HOUR_VIEWS = [{ key: 'week', label: 'Week', icon: I.sched }, { key: 'table', label: 'Entries', icon: I.programs }];
 const REPORT_VIEWS = [{ key: 'charts', label: 'Reports', icon: I.dash }, { key: 'table', label: 'Table', icon: I.programs }];
 const SETTINGS_VIEWS = [{ key: 'settings', label: 'Settings', icon: I.gear }, { key: 'import', label: 'Import', icon: I.download }];
@@ -145,7 +147,11 @@ function Shell() {
                 <RailFlyout label={manages ? 'Tasks' : 'My tasks'} items={views('/tasks', TASK_VIEWS)}>
                   <NavLink to="/tasks" className={({ isActive }) => `n-nav${isActive ? ' on' : ''}`}>{I.desk}<span className="n-tip">{manages ? 'Tasks' : 'My tasks'}</span></NavLink>
                 </RailFlyout>
-                {manages && <NavLink to="/projects" className={({ isActive }) => `n-nav${isActive ? ' on' : ''}`}>{I.programs}<span className="n-tip">Projects</span></NavLink>}
+                {manages && (
+                  <RailFlyout label="Projects" items={views('/projects', PROJECT_VIEWS)}>
+                    <NavLink to="/projects" className={({ isActive }) => `n-nav${isActive ? ' on' : ''}`}>{I.programs}<span className="n-tip">Projects</span></NavLink>
+                  </RailFlyout>
+                )}
                 {manages && <NavLink to="/people" className={({ isActive }) => `n-nav${isActive ? ' on' : ''}`}>{RI.people}<span className="n-tip">People</span></NavLink>}
                 <RailFlyout label="Hours" items={views('/hours', HOUR_VIEWS)}>
                   <NavLink to="/hours" className={({ isActive }) => `n-nav${isActive ? ' on' : ''}`}>{I.clock}<span className="n-tip">Hours</span></NavLink>
@@ -185,6 +191,7 @@ function Shell() {
                 <Route path="/reports" element={<Reports me={me} />} />
                 {manages && <Route path="/people" element={<People />} />}
                 {manages && <Route path="/projects" element={<Projects />} />}
+                {manages && <Route path="/projects/:id" element={<Project />} />}
                 {/* Reviews folded into the Inbox (11 Dec 2026); old links and mail links land on the same queue */}
                 <Route path="/reviews" element={<ReviewsMoved />} />
                 {me.consoleRole === 'admin' && <Route path="/settings" element={<Settings />} />}
