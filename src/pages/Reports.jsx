@@ -11,16 +11,20 @@ import Chart from 'react-apexcharts';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../api.js';
 import { Badge, DataTable, DateField, Donut, Empty, HeaderActions, HeaderSlotProvider, I, ModuleSwitch, PageHeader, Select, apexBase } from '../kit/ui.jsx';
-import { Band, Columns, Ring, Tile } from '../kit/viz.jsx';
+import { Band, Bars, Columns, Ring, Segments, Tile } from '../kit/viz.jsx';
+import { PersonName } from '../person.jsx';
 import { initialsOf } from '../parts.jsx';
 import { ReportsSkel } from './skeletons.jsx';
 import { hText } from '../hours.jsx';
 import { shortDay, todayIso } from '../taskModel.js';
 
 const VIEWS = [
-  { value: 'charts', label: 'Reports', sub: 'Throughput, review time, revisions and on-time delivery', icon: I.dash },
+  { value: 'delivery', label: 'Delivery', sub: 'How much got done, and whether it landed by its due date', icon: I.finish },
+  { value: 'reviews', label: 'Reviews', sub: 'How long work waits for a decision, and how often it comes back', icon: I.audits },
+  { value: 'people', label: 'People', sub: 'Each person’s delivered work: on time, first time, review time, hours', icon: I.alloc },
   { value: 'table', label: 'Table', sub: 'Every completed task behind the figures', icon: I.programs },
 ];
+const MINE_VIEWS = VIEWS.filter((v) => v.value !== 'people');
 const addDays = (d, n) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
 const mondayOf = (d) => addDays(d, -((new Date(`${d}T00:00:00Z`).getUTCDay() + 6) % 7));
 const RANGES = [
@@ -85,7 +89,7 @@ export default function Reports({ me }) {
   const [params, setParams] = useSearchParams();
   const role = me.consoleRole;
   const mine = role === 'freelancer';
-  const view = params.get('view') === 'table' ? 'table' : 'charts';
+  const view = (mine ? MINE_VIEWS : VIEWS).some((v) => v.value === params.get('view')) ? params.get('view') : 'delivery';
   const range = params.get('range') || '12w';
   const f = { project: params.get('project') || '', person: params.get('person') || '' };
   const days = rangeDays(range, params.get('from') || '', params.get('to') || '');
@@ -100,7 +104,6 @@ export default function Reports({ me }) {
   const [err, setErr] = useState('');
   const [projects, setProjects] = useState([]);
   const [people, setPeople] = useState([]);
-  const [by, setBy] = useState('project');
   useEffect(() => {
     let live = true;
     const q = new URLSearchParams({ from: days.from, to: days.to });
@@ -133,7 +136,7 @@ export default function Reports({ me }) {
   return (
     <HeaderSlotProvider>
       <div className="n-page">
-        <PageHeader title={<ModuleSwitch label="Show reports as" options={VIEWS} value={view} onChange={(v) => set('view', v === 'charts' ? '' : v)} />}
+        <PageHeader title={<ModuleSwitch label="Show reports as" options={mine ? MINE_VIEWS : VIEWS} value={view} onChange={(v) => set('view', v === 'delivery' ? '' : v)} />}
           why={mine
             ? 'How your own work has gone: what you completed each week, how long it waited for review, how often it came back, and how much landed by its due date.'
             : `Work completed on ${role === 'admin' ? 'every project' : 'the projects you manage'}. On time means completed on or before the due date as agreed — an accepted date request moves it. Tasks with no due date are counted apart.`} />
@@ -142,43 +145,52 @@ export default function Reports({ me }) {
         {err ? <div className="n-card"><Empty icon={I.alert} title="Could not read the reports" hint={err} /></div>
           : !d ? <ReportsSkel table={view === 'table'} />
             : view === 'table' ? <ReportTable d={d} nav={nav} mine={mine} />
-              : <Charts d={d} by={by} setBy={setBy} mine={mine} onTable={() => set('view', 'table')} />}
+              : view === 'reviews' ? <Reviews d={d} nav={nav} mine={mine} />
+                : view === 'people' && !mine ? <PeopleReport d={d} />
+                  : <Delivery d={d} mine={mine} onTable={() => set('view', 'table')} />}
       </div>
     </HeaderSlotProvider>
   );
 }
 
-function Charts({ d, by, setBy, mine, onTable }) {
+const noData = (d, mine) => (!d.completed.total && !d.review.decided && !d.review.pending
+  ? <div className="n-card"><Empty icon={I.check} title="Nothing completed in these dates" hint={mine ? 'Tasks you finish show here once they are approved.' : 'Pick a longer range, or another project.'} /></div> : null);
+
+/* Delivery — how much got done, and whether it landed by its due date */
+function Delivery({ d, mine, onTable }) {
   const { c } = apexBase();
+  const empty = noData(d, mine);
+  if (empty) return empty;
   const weeks = d.completed.weeks;
-  const nothing = !d.completed.total && !d.review.decided && !d.review.pending;
-  if (nothing) {
-    return <div className="n-card"><Empty icon={I.check} title="Nothing completed in these dates" hint={mine ? 'Tasks you finish show here once they are approved.' : 'Pick a wider range, or another project.'} /></div>;
-  }
   const ot = d.onTime;
-  const rv = d.review;
-  const groups = by === 'person' ? ot.byPerson : ot.byProject;
+  const est = d.rows.filter((r) => r.estimate);
+  const within = est.filter((r) => (r.logged || 0) <= r.estimate).length;
+  const loggedAll = d.rows.reduce((s, r) => s + (r.logged || 0), 0);
+  const estAll = est.reduce((s, r) => s + r.estimate, 0);
+  const lateRows = d.rows.filter((r) => r.daysLate > 0).sort((a, b) => b.daysLate - a.daysLate);
   return (
-    <>
+    <div className="cc-stack">
       <Band cols={4}>
-        <Tile label="Completed" info="Tasks approved (or completed) in these dates." value={d.completed.total}
+        <Tile label="Completed" info="Tasks approved (or completed) in these dates — one column a week." value={d.completed.total}
           sub={`${d.completed.perWeek} a week over ${weeks.length} week${weeks.length === 1 ? '' : 's'}`}>
-          <Columns cols={weeks.map((w) => ({ key: w.week, label: '', n: w.done, title: `Week of ${weekLabel(w.monday)}: ${w.done}` }))} height={40} />
+          <Columns cols={weeks.map((w, i) => ({ key: w.week, label: i === weeks.length - 1 ? 'Now' : '', n: w.done, tone: i === weeks.length - 1 ? 'ok' : 'd', title: `Week of ${weekLabel(w.monday)}: ${w.done}` }))} height={44} />
         </Tile>
-        <Tile label="Time in review" info="From a submission to its decision, for the rounds decided in these dates. Half of them took less than this." value={dur(rv.medianHours)}
-          sub={rv.decided ? `slowest tenth over ${dur(rv.p90Hours)}${rv.pending ? ` · ${rv.pending} waiting now` : ''}` : rv.pending ? `${rv.pending} waiting now` : 'nothing decided yet'}
-          tone={rv.oldestPendingHours > 72 ? 'warn' : ''} />
-        <Tile label="Revision rounds" info="How often a completed task was sent back before it was approved, on average." value={d.revisions.average ?? '—'} unit={d.revisions.average != null ? ' per task' : ''}
-          sub={d.revisions.tasks ? `${d.revisions.firstTime} of ${d.revisions.tasks} approved first time` : 'no completed tasks'} />
-        <Tile label="On time" info="Completed on or before the due date, out of the completed tasks that had one." value={pct(ot.rate)}
-          tone={ot.rate != null && ot.rate < 70 ? 'warn' : ''}
-          sub={ot.withDue ? `${ot.onTime} of ${ot.withDue}${ot.late ? ` · late by ${ot.avgDaysLate} day${ot.avgDaysLate === 1 ? '' : 's'} on average` : ''}` : 'no due dates to meet'}>
-          {ot.withDue > 0 && <Ring part={ot.onTime} whole={ot.withDue} size={58} tone={ot.rate >= 70 ? 'ok' : 'warn'}><b className="mono">{ot.onTime}</b></Ring>}
+        <Tile label="On time" info="Completed on or before the due date, out of the completed tasks that had one." value={ot.withDue ? ot.rate : '—'} unit={ot.withDue ? '%' : ''}
+          sub={ot.withDue ? `${ot.onTime} of ${ot.withDue}${ot.noDue ? ` · ${ot.noDue} undated` : ''}` : 'no due dates in these tasks'}>
+          {ot.withDue > 0 && <div className="cc-ringrow"><Ring part={ot.onTime} whole={ot.withDue} size={118} tone="ok"><b className="mono">{ot.onTime}</b><small>on time</small></Ring>
+            <ul className="cc-ringkey"><li><i className="t-ok" />On time <b className="mono">{ot.onTime}</b></li><li><i className="t-bad" />Late <b className="mono">{ot.late}</b></li><li><i className="t-mute" />No date <b className="mono">{ot.noDue}</b></li></ul></div>}
+        </Tile>
+        <Tile label="How late" info="For the tasks that landed after their due date: by how many days, the latest first." value={ot.late ? ot.avgDaysLate : 0} unit={ot.late ? ' days' : ''}
+          sub={ot.late ? `on average, over ${ot.late} late task${ot.late === 1 ? '' : 's'}` : 'nothing landed late'}>
+          {lateRows.length ? <Bars rows={lateRows.map((r) => ({ key: r.id, label: r.code, n: r.daysLate, tone: 'bad' }))} max={3} unit="d" /> : <p className="cc-tile-quiet">Every dated task landed on time.</p>}
+        </Tile>
+        <Tile label="Against estimate" info="Completed tasks with an estimate: how many stayed within it, and the hours logged against the hours estimated." value={est.length ? Math.round((within / est.length) * 100) : '—'} unit={est.length ? '%' : ''}
+          sub={est.length ? `${within} of ${est.length} within · ${hText(Math.round(loggedAll * 100) / 100)} of ${hText(estAll)}` : 'no estimates on these tasks'}>
+          {est.length > 0 && <Segments legend={2} parts={[{ key: 'in', label: 'Within', n: within, tone: 'ok' }, { key: 'over', label: 'Over', n: est.length - within, tone: 'warn' }]} />}
         </Tile>
       </Band>
-
       <section className="n-card" aria-label="Completed each week">
-        <div className="cc-sec">Completed each week{ot.noDue ? <span className="n-cs cc-sec-a">{ot.noDue} without a due date</span> : null}</div>
+        <div className="n-chd"><div><div className="n-ct">Completed each week</div><div className="n-cs">{d.completed.total} completed · {ot.noDue ? `${ot.noDue} without a due date` : 'every one dated'}</div></div></div>
         <CountBars height={230} categories={weeks.map((w) => weekLabel(w.monday))}
           colors={[c.ok, c.bad, c.tx2]}
           series={[
@@ -187,42 +199,111 @@ function Charts({ d, by, setBy, mine, onTable }) {
             { name: 'No due date', data: weeks.map((w) => w.noDue) },
           ]} />
       </section>
+      <section className="n-card" aria-label="On time by project">
+        <div className="n-chd"><div><div className="n-ct">On time, by project</div><div className="n-cs">one square per completed task with a due date</div></div>
+          <button type="button" className="n-btn ghost sm" onClick={onTable}>The tasks behind these {I.chevR}</button></div>
+        {ot.byProject.length ? <OnTimeRows rows={ot.byProject} /> : <Empty icon={I.sched} title="No due dates to meet" hint="Only completed tasks that had a due date count here." />}
+      </section>
+    </div>
+  );
+}
 
-      <div className="cc-pair">
+/* Reviews — how long work waits for a decision, and how often it comes back */
+function Reviews({ d, nav, mine }) {
+  const { c } = apexBase();
+  const empty = noData(d, mine);
+  if (empty) return empty;
+  const rv = d.review;
+  const rev = d.revisions;
+  const slow = d.rows.filter((r) => r.reviewHours != null).sort((a, b) => b.reviewHours - a.reviewHours).slice(0, 8);
+  return (
+    <div className="cc-stack">
+      <Band cols={4}>
+        <Tile label="Decided" info="Rounds approved or sent back in these dates." value={rv.decided} sub={`${rv.approved} approved · ${rv.sentBack} sent back`}>
+          <Segments legend={2} parts={[{ key: 'ok', label: 'Approved', n: rv.approved, tone: 'ok' }, { key: 'back', label: 'Sent back', n: rv.sentBack, tone: 'warn' }]} />
+        </Tile>
+        <Tile label="Time in review" info="From a submission to its decision. Half of the rounds were decided faster than this; the bars show the spread." value={rv.decided ? dur(rv.medianHours) : '—'}
+          sub={rv.decided ? `median · slowest tenth over ${dur(rv.p90Hours)}` : 'no decisions yet'}>
+          <Bars rows={rv.buckets.filter((b) => b.n).map((b) => ({ key: b.key, label: b.label, n: b.n, tone: /d3|d7|more/.test(b.key) ? 'warn' : '' }))} max={3} />
+        </Tile>
+        <Tile label="First time" info="Completed tasks approved without being sent back." value={rev.tasks ? Math.round((rev.firstTime / rev.tasks) * 100) : '—'} unit={rev.tasks ? '%' : ''}
+          sub={rev.tasks ? `${rev.firstTime} of ${rev.tasks} · ${rev.average} rounds back on average` : 'no completed tasks'}>
+          {rev.tasks > 0 && <div className="cc-ringrow"><Ring part={rev.firstTime} whole={rev.tasks} size={118} tone="ok"><b className="mono">{rev.firstTime}</b><small>first time</small></Ring>
+            <ul className="cc-ringkey">{rev.dist.map((x, i) => <li key={x.key}><i className={i === 0 ? 't-ok' : i === 1 ? 't-warn' : 't-bad'} />{x.label} <b className="mono">{x.n}</b></li>)}</ul></div>}
+        </Tile>
+        <Tile label="Waiting now" info="Rounds handed in and not decided yet." value={rv.pending} sub={rv.pending ? `oldest ${dur(rv.oldestPendingHours)}` : 'nothing waiting'} onClick={mine ? undefined : () => nav('/inbox')}>
+          {!rv.pending && <p className="cc-tile-quiet">Every round is decided.</p>}
+        </Tile>
+      </Band>
+      <div className="n-two cc-two">
         <section className="n-card" aria-label="How long work waits for review">
-          <div className="cc-sec">How long work waits for review{rv.pending ? <span className="n-cs cc-sec-a">{rv.pending} waiting · oldest {dur(rv.oldestPendingHours)}</span> : null}</div>
-          {rv.decided ? (
-            <>
-              <CountBars height={210} categories={rv.buckets.map((b) => b.label)} colors={[c.ac]} series={[{ name: 'Rounds decided', data: rv.buckets.map((b) => b.n) }]} />
-              <p className="cc-note">{rv.approved} approved · {rv.sentBack} sent back · half decided within {dur(rv.medianHours)}</p>
-            </>
-          ) : <Empty icon={I.clock} title="No decisions in these dates" hint={rv.pending ? `${rv.pending} round${rv.pending === 1 ? ' is' : 's are'} waiting for a decision.` : ''} />}
+          <div className="n-chd"><div><div className="n-ct">How long work waits for review</div><div className="n-cs">rounds decided, by how long they waited</div></div></div>
+          {rv.decided ? <CountBars height={210} categories={rv.buckets.map((b) => b.label)} colors={[c.ac]} series={[{ name: 'Rounds decided', data: rv.buckets.map((b) => b.n) }]} />
+            : <Empty icon={I.clock} title="No decisions in these dates" />}
         </section>
         <section className="n-card" aria-label="Rounds before approval">
-          <div className="cc-sec">Rounds before approval</div>
-          {d.revisions.tasks ? (
-            <Donut height={230} labels={d.revisions.dist.map((x) => x.label)} series={d.revisions.dist.map((x) => x.n)}
-              colors={[c.ok, c.warn, c.orange, c.bad]} centerLabel="Average" centerValue={d.revisions.average} />
-          ) : <Empty icon={I.check} title="No completed tasks" />}
+          <div className="n-chd"><div><div className="n-ct">Rounds before approval</div><div className="n-cs">how often a completed task came back first</div></div></div>
+          {rev.tasks ? <Donut height={230} labels={rev.dist.map((x) => x.label)} series={rev.dist.map((x) => x.n)} colors={[c.ok, c.warn, c.orange, c.bad]} centerLabel="Average" centerValue={rev.average} />
+            : <Empty icon={I.check} title="No completed tasks" />}
         </section>
       </div>
+      {slow.length > 0 && (
+        <section className="n-card" aria-label="The slowest reviews">
+          <div className="n-chd"><div><div className="n-ct">The longest waits</div><div className="n-cs">completed tasks whose rounds waited longest for a decision, in all</div></div></div>
+          <ul className="cc-tlist">
+            {slow.map((r) => (
+              <li key={r.id}>
+                <button type="button" className="cc-trow" onClick={() => nav(`/tasks/${r.id}`)}>
+                  <span className="mono cc-code">{r.code}</span>
+                  <span className="cc-trow-t"><b>{r.title}</b><small>{r.project?.name}{r.people?.length ? ` · ${r.people.map((p) => p.name).join(', ')}` : ''}</small></span>
+                  <span className="mono n-cs">{r.rounds} round{r.rounds === 1 ? '' : 's'}</span>
+                  <span className="mono cc-due">{dur(r.reviewHours)} in review</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
+  );
+}
 
-      <section className="n-card" aria-label="On time">
-        <div className="cc-sec">
-          On time, {by === 'person' ? 'by person' : 'by project'}
-          {!mine && (
-            <span className="n-seg cc-sec-a" role="group" aria-label="Group on-time delivery by">
-              <button type="button" className={by === 'project' ? 'on' : ''} onClick={() => setBy('project')}>By project</button>
-              <button type="button" className={by === 'person' ? 'on' : ''} onClick={() => setBy('person')}>By person</button>
-            </span>
-          )}
-        </div>
-        {groups.length ? (
-          <OnTimeRows rows={groups} />
-        ) : <Empty icon={I.sched} title="No due dates to meet" hint="Only completed tasks that had a due date count here." />}
-        <button type="button" className="n-xs" style={{ marginTop: 10 }} onClick={onTable}>The tasks behind these figures {I.chevR}</button>
-      </section>
-    </>
+/* People — each person's delivered work, as a scorecard */
+function PeopleReport({ d }) {
+  const cards = useMemo(() => {
+    const m = new Map();
+    d.rows.forEach((r) => (r.people || []).forEach((p) => {
+      if (!m.has(p.id)) m.set(p.id, { id: p.id, name: p.name, done: 0, firstTime: 0, review: [], logged: 0, est: 0 });
+      const x = m.get(p.id);
+      x.done += 1;
+      if (!r.revisions) x.firstTime += 1;
+      if (r.reviewHours != null) x.review.push(r.reviewHours);
+      x.logged += r.logged || 0;
+      x.est += r.estimate || 0;
+    }));
+    const ot = new Map(d.onTime.byPerson.map((p) => [p.id, p]));
+    const med = (a) => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
+    return [...m.values()].map((x) => ({ ...x, ot: ot.get(x.id) || null, medReview: med(x.review) })).sort((a, b) => b.done - a.done);
+  }, [d]);
+  if (!cards.length) return <div className="n-card"><Empty icon={I.alloc} title="Nobody completed work in these dates" hint="Pick a longer range, or another project." /></div>;
+  return (
+    <div className="cc-scorecards">
+      {cards.map((x) => (
+        <article key={x.id} className="n-card cc-score">
+          <header><span className="cc-av lg">{initialsOf(x.name)}</span><span className="cc-score-t"><PersonName id={x.id} name={x.name} /><small className="mono">{x.id}</small></span></header>
+          <div className="cc-score-rings">
+            <span><Ring part={x.ot ? x.ot.onTime : 0} whole={x.ot ? x.ot.n : 0} size={84} tone="ok"><b className="mono">{x.ot ? `${x.ot.rate}%` : '—'}</b></Ring><small>on time</small></span>
+            <span><Ring part={x.firstTime} whole={x.done} size={84} tone="d"><b className="mono">{x.done ? `${Math.round((x.firstTime / x.done) * 100)}%` : '—'}</b></Ring><small>first time</small></span>
+          </div>
+          <dl className="cc-prj-nums cc-score-nums">
+            <div><dt>Done</dt><dd className="mono">{x.done}</dd></div>
+            <div><dt>Late</dt><dd className={`mono${x.ot?.late ? ' bad' : ''}`}>{x.ot ? x.ot.late : 0}</dd></div>
+            <div><dt>Review</dt><dd className="mono">{x.medReview == null ? '—' : dur(x.medReview)}</dd></div>
+            <div><dt>Hours</dt><dd className="mono">{Math.round(x.logged * 100) / 100}{x.est ? <small> / {x.est}</small> : null}</dd></div>
+          </dl>
+        </article>
+      ))}
+    </div>
   );
 }
 

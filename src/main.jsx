@@ -62,7 +62,7 @@ const INBOX_VIEWS = (manages) => [{ key: 'needs', label: 'Needs you', icon: I.al
 const PROJECT_VIEWS = [{ key: 'cards', label: 'Projects', icon: I.grid }, { key: 'table', label: 'Table', icon: I.programs }];
 const PEOPLE_VIEWS = [{ key: 'workload', label: 'Workload', icon: I.sched }, { key: 'directory', label: 'Directory', icon: I.alloc }];
 const HOUR_VIEWS = [{ key: 'week', label: 'Week', icon: I.sched }, { key: 'table', label: 'Entries', icon: I.programs }];
-const REPORT_VIEWS = [{ key: 'charts', label: 'Reports', icon: I.dash }, { key: 'table', label: 'Table', icon: I.programs }];
+const REPORT_VIEWS = [{ key: 'delivery', label: 'Delivery', icon: I.finish }, { key: 'reviews', label: 'Reviews', icon: I.audits }, { key: 'people', label: 'People', icon: I.alloc }, { key: 'table', label: 'Table', icon: I.programs }];
 const SETTINGS_VIEWS = [{ key: 'settings', label: 'Settings', icon: I.gear }, { key: 'import', label: 'Import', icon: I.download }];
 
 /* /reviews and /reviews?tab=dates → the Inbox's Needs you */
