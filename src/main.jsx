@@ -12,6 +12,7 @@ import './kit/loader.css';
 import './kit/viz.css';
 import './kit/railFlyout.css';
 import './kit/mobile.css';
+import './kitDeepAccent.css';   /* generated (tools/deep-accent.mjs): the kit's bright-accent text, in deep-accent colours */
 import './cc.css';
 import { api, token, whenSignedOut } from './api.js';
 import { AuthContext } from './kit/auth.js';
@@ -74,6 +75,9 @@ function Shell() {
     api('/console/whoami').then(setMe).catch((e) => setMe(e.status === 401 ? null : { error: e.message }));
   }, []);
   useEffect(() => { load(); whenSignedOut(() => setMe(null)); }, [load]);
+  /* a new page opens at its top — the window kept the last page's scroll, so People opened mid-list */
+  /* (the page scrolls inside .n-body on a desktop and in the window on a phone — reset both) */
+  useEffect(() => { document.querySelector('.nx3.cc .n-body')?.scrollTo(0, 0); window.scrollTo(0, 0); }, [loc.pathname]);
   const signOut = () => { token.clear(); setMe(null); nav('/'); };
   /* the inbox's unread count on the rail — on load, after any change, on focus, and every minute */
   const [unread, setUnread] = useState(0);

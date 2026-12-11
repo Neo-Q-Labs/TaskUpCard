@@ -35,6 +35,29 @@
 .nx3.cc .n-nav.on::before { background: var(--ac-fg); }
 .nx3.cc .n-btn:not(.ghost), .nx3.cc .n-av { color: var(--ac-on); }
 .nx3.cc .ql-loader, .cc-si .ql-loader { --neon: var(--cc-neon); --neon-soft: var(--cc-neon-soft); --neon-core: var(--cc-neon-core); }
+/* the kit's loader stage keeps Nexus green in its grid and stroke — cobalt here */
+.nx3.cc .ql-loader { --draw-stroke: var(--cc-neon-core); --grid-c: rgba(37, 99, 235, .07); }
+.nx3.cc.light .ql-loader { --draw-stroke: var(--cc-neon); --grid-c: rgba(37, 99, 235, .08); }
+
+/* ── the rail foot (kit/rail.css) reads the suite's page tokens, which only TVA defines; without
+   them the theme switch fell back to its dark colours and stayed black in light mode ── */
+.nx3.cc {
+  --bg-secondary: var(--bg2); --bg-surface: #141720; --border-color: var(--brd);
+  --text-muted: var(--tx3); --text-accent: var(--ac-fg);
+}
+.nx3.cc.light { --bg-surface: #FFFFFF; --tx3: #64748B; }   /* light hints: the suite's #64748B, 4.6:1 on white (the kit's #8592A6 is 3:1) */
+.nx3.cc.light .ql-foot-knob { box-shadow: 0 1px 3px rgba(15, 23, 42, .18); }
+/* rail icons at the kit's 20px — the kit's own `svg:not([class])` 1em rule outranks `.n-nav svg`,
+   which left the rail at 16px and the sign-out icon at 13px */
+.nx3.cc .n-sb .n-nav svg { width: 20px; height: 20px; }
+/* phone top rail (the kit turns the rail into a row at 720px): items keep their size and the row
+   scrolls — they were shrinking instead, which cut the logo tile to a sliver and squeezed the icons */
+@media (max-width: 720px) {
+  .nx3.cc .n-sb-top > * { flex: none; }
+  .nx3.cc .n-sb-div { width: 1px; }
+}
+/* the avatar only names who is signed in (its tooltip) — no pointer or lift promising a click */
+.nx3.cc .ql-foot-av, .nx3.cc .ql-foot-av:hover { cursor: default; transform: none; box-shadow: none; }
 
 /* ── ONE focus ring: an accent border with a soft glow on fields; a single outline elsewhere ── */
 :where(input, select, textarea):focus { outline: none; box-shadow: none; }
@@ -253,7 +276,7 @@
 .cc-cal-n { font-size: 11px; color: var(--tx2); }
 .cc-cal-d.today .cc-cal-n { color: var(--ac-fg); font-weight: 800; }
 .cc-cal-t { all: unset; display: block; padding: 2px 6px; border-radius: 6px; font: 700 11px var(--sans); color: var(--tx); background: var(--bg3); border: 1px solid var(--brd); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; box-sizing: border-box; max-width: 100%; }
-.cc-cal-t .mono { font-size: 10px; color: var(--tx3); }
+.cc-cal-t .mono { font-size: 10px; color: var(--tx2); }   /* tx3 fell to 3.2:1 on a late chip's red tint */
 .cc-cal-t.s-completed { opacity: .6; text-decoration: line-through; }
 .cc-cal-t.late { border-color: color-mix(in srgb, var(--bad) 50%, var(--brd)); background: color-mix(in srgb, var(--bad) 9%, var(--bg3)); }
 .cc-cal-t:focus-visible { outline: 2px solid var(--ac-fg); outline-offset: 1px; }
@@ -278,7 +301,8 @@
 .cc-task-id { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .cc-task-t { margin: 0; font: 900 24px/1.2 var(--sans); letter-spacing: -.02em; color: var(--tx); overflow-wrap: anywhere; }
 .cc-task-acts { display: flex; gap: 8px; flex-wrap: wrap; }
-.cc-danger:hover { color: var(--bad) !important; }
+/* red on hover — must outrank `.nx3.cc .n-btn.ghost:hover` above, which turned Delete blue */
+.nx3.cc .cc-danger:hover, .nx3.cc .n-btn.ghost.cc-danger:hover { color: var(--bad) !important; border-color: color-mix(in srgb, var(--bad) 55%, var(--brd)); background: rgba(239, 68, 68, .08); }
 .cc-brief { display: flex; flex-direction: column; gap: 10px; }
 .cc-desc { margin: 0; white-space: pre-wrap; font: 500 14px/1.6 var(--sans); color: var(--tx); max-width: 90ch; }
 .cc-facts-row { grid-template-columns: repeat(auto-fit, minmax(110px, auto) minmax(0, 1fr)); }

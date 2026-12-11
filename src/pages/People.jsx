@@ -65,7 +65,7 @@ export default function People() {
   const actions = (p) => {
     const b = busy === p.extId;
     if (p.status !== 'active' && p.access === 'none') return <span className="n-cs">Inactive</span>;
-    if (p.access === 'none') return <button type="button" className="n-btn sm" disabled={!!busy} onClick={() => setOnboard({ extId: p.extId })}>Give access</button>;
+    if (p.access === 'none') return <button type="button" className="n-btn sm ghost" disabled={!!busy} onClick={() => setOnboard({ extId: p.extId })}>Give access</button>;
     if (p.access === 'invited') {
       return (<>
         <button type="button" className="n-btn sm ghost" disabled={!!busy} onClick={() => act(p, 'resend')}>{b ? 'Sending…' : 'Send again'}</button>

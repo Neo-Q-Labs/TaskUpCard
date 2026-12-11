@@ -12,7 +12,7 @@ import { storageStatus } from '../files.jsx';
 /* Phase 6: Settings · Import — the view switch is the heading */
 const VIEWS = [
   { value: 'settings', label: 'Settings', sub: 'Notifications, reminders, files and hours', icon: I.gear },
-  { value: 'import', label: 'Import', sub: 'Move work across from TaskUpCard', icon: I.download },
+  { value: 'import', label: 'Import', sub: 'Move work across from the old task board'   /* the kit lowercases a sub in its tooltip, which mangled "TaskUpCard" */, icon: I.download },
 ];
 const CH = [{ key: 'inapp', label: 'In the app' }, { key: 'push', label: 'Browser' }, { key: 'mail', label: 'Mail' }];
 
@@ -97,7 +97,7 @@ function SettingsView({ heading }) {
               <section className="n-card" aria-label="Reminders">
                 <div className="cc-sec">Daily reminders</div>
                 <p className="n-cs">Once a working day (week-offs and holidays skipped), freelancers are reminded of tasks due today or the next working day, and of late ones. Nobody is told the same thing twice in a day.</p>
-                <div className="cc-set-row"><span>Send at (IST)</span><TimeField value={draft.reminderTime} onChange={(v) => setDraft((x) => ({ ...x, reminderTime: v || '09:00' }))} quick={['08:00', '09:00', '10:00']} /></div>
+                <div className="cc-set-row"><span>Send at</span><TimeField value={draft.reminderTime} onChange={(v) => setDraft((x) => ({ ...x, reminderTime: v || '09:00' }))} quick={['08:00', '09:00', '10:00']} /></div>
                 <Toggle checked={draft.managerDigest} onChange={(v) => setDraft((x) => ({ ...x, managerDigest: v }))} label="Daily overdue digest to each project manager"
                   hint="One mail a morning listing their late tasks. Off by default — it uses the mail allowance." />
               </section>
@@ -126,7 +126,7 @@ function SettingsView({ heading }) {
               </section>
               <section className="n-card" aria-label="This browser">
                 <div className="cc-sec">This browser</div>
-                <div className="cc-set-row"><PushControl /><button type="button" className="n-btn sm ghost" onClick={test} disabled={!!busy}>{busy === 'test' ? 'Sending…' : 'Send me a test'}</button></div>
+                <div className="cc-set-row"><PushControl />{d.push?.ready && <button type="button" className="n-btn sm ghost" onClick={test} disabled={!!busy}>{busy === 'test' ? 'Sending…' : 'Send me a test'}</button>}</div>
               </section>
               <div className="cc-set-save">
                 <button type="button" className="n-btn" onClick={save} disabled={!dirty || !!busy}>{busy === 'save' ? 'Saving…' : 'Save changes'}</button>
