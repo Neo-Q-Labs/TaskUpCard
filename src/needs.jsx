@@ -57,7 +57,7 @@ export function fact(x) {
     case 'late': return `${x.days} day${x.days === 1 ? '' : 's'} late${x.task.assignees?.length ? ` · ${x.task.assignees.map((a) => a.name).join(', ')}` : ' · nobody on it'}`;
     case 'today': return `due today · ${STATUS_OF[x.task.status]?.label || ''}`;
     case 'unassigned': return x.task.dueDate ? dueWord(x.task.dueDate, x.task.status) : 'no due date';
-    case 'mention': return `${x.by} · ${ago(x.at)}${x.text ? ` · ${x.text}` : ''}`;
+    case 'mention': return `${x.by || 'Someone'} mentioned you · ${ago(x.at)}`;
     case 'answer': return `${x.by || 'Reviewer'} ${x.state === 'accepted' ? `moved it to ${shortDay(x.to)}` : 'kept the date'}${x.reason ? ` · “${x.reason}”` : ''}`;
     default: return '';
   }

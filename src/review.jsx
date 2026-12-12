@@ -132,7 +132,7 @@ export function DateDecideDialog({ request, task, accept, onClose, onDone }) {
   return (
     <Modal eyebrow={task?.code || 'Due date'} title={accept ? `Move it to ${shortDay(request.to)}?` : 'Keep the due date?'} size="sm" onClose={onClose} onConfirm={save} saving={busy}
       confirmLabel={busy ? 'Saving…' : accept ? 'Move the date' : 'Keep it'} confirmDisabled={!accept && !why.trim()}>
-      <p className="n-cs">{request.by.name} asked to move it from {request.from ? shortDay(request.from) : 'no date'} to {shortDay(request.to)} — “{request.reason}”.</p>
+      <p className="n-cs">{request.by.name} asked to move it from {request.from ? shortDay(request.from) : 'no date'} to {shortDay(request.to)} — “{request.reason}”</p>
       <Field label={accept ? 'A note (optional)' : 'Why the date stays'}><Textarea rows={3} value={why} onChange={(e) => setWhy(e.target.value)} placeholder={accept ? '' : 'e.g. The client date is fixed'} autoFocus /></Field>
     </Modal>
   );

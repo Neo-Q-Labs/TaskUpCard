@@ -48,7 +48,7 @@ export default function Tasks({ me }) {
   const offerUndo = useUndo();
   const [sp, setSp] = useSearchParams();
   const view = VIEWS.some((v) => v.value === sp.get('view')) ? sp.get('view') : 'board';
-  const f = { project: sp.get('project') || '', assignee: sp.get('assignee') || '', priority: sp.get('priority') || '', tag: sp.get('tag') || '', q: sp.get('q') || '' };
+  const f = { project: sp.get('project') || '', assignee: sp.get('assignee') || '', priority: sp.get('priority') || '', tag: sp.get('tag') || '', q: sp.get('q') || '', archived: sp.get('archived') === 'only' ? 'only' : '' };
   const setParam = (k, v) => { const n = new URLSearchParams(sp); if (v) n.set(k, v); else n.delete(k); setSp(n, { replace: true }); };
   const role = me.consoleRole;
   const manages = role === 'admin' || role === 'manager';
@@ -68,7 +68,7 @@ export default function Tasks({ me }) {
     const n = new URLSearchParams({ limit: '500' });
     Object.entries(f).forEach(([k, v]) => { if (v) n.set(k, v); });
     return n.toString();
-  }, [f.project, f.assignee, f.priority, f.tag, f.q]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [f.project, f.assignee, f.priority, f.tag, f.q, f.archived]); // eslint-disable-line react-hooks/exhaustive-deps
   const load = useCallback(() => api(`/console/tasks?${query}`).then((d) => { setData(d); setErr(''); }).catch((e) => setErr(e.message)), [query]);
   useEffect(() => { load(); }, [load]);
   useEffect(() => { const h = () => load(); window.addEventListener('cc:changed', h); return () => window.removeEventListener('cc:changed', h); }, [load]);
@@ -151,6 +151,12 @@ export default function Tasks({ me }) {
               </button>
             ); })}
             {data.total > all.length && <span className="n-cs mono">showing {all.length} of {data.total}</span>}
+            {manages && (
+              <button type="button" className={`cc-pulse-c cc-quick-arch${f.archived ? ' on' : ''}`} onClick={() => { const n = new URLSearchParams(sp); if (f.archived) n.delete('archived'); else { n.set('archived', 'only'); n.delete('quick'); n.set('view', 'table'); } setSp(n, { replace: true }); }}
+                title={f.archived ? 'Back to the live tasks' : 'Tasks taken off the board — open one to bring it back'}>
+                {I.download}{f.archived ? 'Showing archived · back to live' : 'Archived'}
+              </button>
+            )}
           </div>
         )}
         {body}
