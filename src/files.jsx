@@ -158,7 +158,7 @@ export function FilesSection({ d, me, reload }) {
         <ul className="cc-filelist">
           {files.map((f) => <FileRow key={f.id} f={f} me={me} manages={manages} onRemove={(x) => remove(x)} onDelete={setDel} />)}
         </ul>
-      ) : <Empty icon={I.doc} title="No files yet" hint={canUp ? 'Add the brief, drafts or the finished work here — or with a submission.' : ''} />}
+      ) : (canUp && st?.writable ? null : <Empty icon={I.doc} title="No files yet" hint={canUp ? 'Add the brief, drafts or the finished work here — or with a submission.' : ''} />)}
       {del && (
         <Modal eyebrow={t.code} title={`Delete ${del.name} from storage?`} size="sm" danger onClose={() => setDel(null)} onConfirm={() => remove(del, true)} saving={working}
           confirmLabel={working ? 'Deleting…' : 'Delete for good'}>

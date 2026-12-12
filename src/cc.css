@@ -959,3 +959,42 @@ button.cc-dot { cursor: pointer; }
 .cc-score-nums dd small { font-size: 11px; color: var(--tx3); }
 /* a project's activity: a line an undo took back stays, struck through */
 .cc-pact li.undone .cc-pact-t { text-decoration: line-through; color: var(--tx3); }
+
+/* ══ Tasks and the task page, second pass (12 Dec 2026) ════════════════════════════════════════ */
+/* quick filters: the chips under the heading narrow every view */
+.cc-quick { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: -4px 0 14px; }
+.cc-quick .cc-pulse-c { all: unset; display: inline-flex; align-items: baseline; gap: 5px; padding: 4px 11px; border-radius: 999px; font: 700 12px var(--sans); color: var(--tx3); background: var(--bg3); cursor: pointer; border: 1px solid transparent; }
+.cc-quick .cc-pulse-c b { font-size: 13.5px; color: var(--tx3); }
+.cc-quick .cc-pulse-c.has { color: var(--tx2); }
+.cc-quick .cc-pulse-c.has b { color: var(--tx); }
+.cc-quick .cc-pulse-c.bad b { color: var(--bad); }
+.nx3.cc.light .cc-quick .cc-pulse-c.bad b { color: #b91c1c; }
+.cc-quick .cc-pulse-c.on { background: var(--ac-dim); border-color: var(--ac-brd); color: var(--tx); }
+.cc-quick .cc-pulse-c:disabled { cursor: default; opacity: .55; }
+.cc-quick .cc-pulse-c:focus-visible { outline: 2px solid var(--ac-fg); outline-offset: 2px; }
+.cc-col-more { all: unset; display: block; text-align: center; margin-top: 4px; padding: 7px; border-radius: 9px; border: 1px dashed var(--brd); font: 700 12px var(--sans); color: var(--tx2); cursor: pointer; }
+.cc-col-more:hover { color: var(--tx); border-color: var(--ac-brd); }
+.cc-col-more:focus-visible { outline: 2px solid var(--ac-fg); outline-offset: 2px; }
+
+/* the task page: stages in order, then Edit and More */
+.cc-task-acts { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.cc-stages { display: inline-flex; align-items: stretch; border: 1px solid var(--brd); border-radius: 10px; overflow: hidden; background: var(--bg2); }
+.nx3.cc.light .cc-stages { background: #fff; }
+.cc-stage { all: unset; display: inline-flex; align-items: center; gap: 7px; padding: 7px 13px; font: 700 12px var(--sans); color: var(--tx3); cursor: default; border-left: 1px solid var(--brd); }
+.cc-stage:first-child { border-left: 0; }
+.cc-stage i { width: 8px; height: 8px; border-radius: 50%; border: 2px solid currentColor; flex: none; }
+.cc-stage.past { color: var(--tx2); }
+.cc-stage.past i { background: currentColor; }
+.cc-stage.on { color: var(--ac-fg); background: var(--ac-dim); }
+.cc-stage.on i { background: currentColor; }
+.cc-stage.go { color: var(--tx); cursor: pointer; }
+.cc-stage.go:hover { background: var(--bg3); color: var(--ac-fg); }
+.cc-stage.go:focus-visible { outline: 2px solid var(--ac-fg); outline-offset: -2px; }
+.cc-task-tools { display: inline-flex; gap: 8px; margin-left: auto; }
+/* the brief's facts: label over value, in a compact grid */
+.cc-facts-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px 18px; margin: 14px 0 0; }
+.cc-facts-grid > div { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.cc-facts-grid dt { font: 800 10px var(--sans); letter-spacing: .09em; text-transform: uppercase; color: var(--tx3); }
+.cc-facts-grid dd { margin: 0; font: 600 12.5px var(--sans); color: var(--tx); overflow-wrap: anywhere; }
+.cc-hours-meter { margin: 0 0 12px; }
+.cc-hours-meter.over i { background: var(--warn); }

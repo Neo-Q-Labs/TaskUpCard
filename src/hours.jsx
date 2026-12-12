@@ -85,6 +85,7 @@ export function TaskHours({ d, me, reload }) {
         <span><b className="mono">{est ? hText(est) : '—'}</b><small>estimated</small></span>
         {est > 0 && <span className={total > est ? 'over' : ''}><b className="mono">{total > est ? `+${hText(total - est)}` : hText(est - total)}</b><small>{total > est ? 'over the estimate' : 'left of the estimate'}</small></span>}
       </div>
+      {est > 0 && <div className={`cc-meter cc-hours-meter${total > est ? ' over' : ''}`} title={`${hText(total)} of ${hText(est)}`}><i style={{ width: `${Math.min(100, (total / est) * 100)}%` }} /></div>}
       {rows.length ? (
         <ul className="cc-tlog">
           {rows.map((r) => (

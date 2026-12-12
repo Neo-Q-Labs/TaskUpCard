@@ -78,7 +78,22 @@ export default function Tasks({ me }) {
     if (manages) api('/console/tasks/assignable').then((d) => setPeople(d.people)).catch(() => {});
   }, [manages]);
 
-  const tasks = data?.tasks || [];
+  const all = data?.tasks || [];
+  /* quick filters — the answers this page is opened for (QLabs v4 §17: a one-line key above the view),
+     each a chip that narrows every view; in the address as ?quick= */
+  const today = todayIso();
+  const in7 = new Date(Date.parse(`${today}T00:00:00Z`) + 6 * 86400000).toISOString().slice(0, 10);
+  const LIVE = ['open', 'in_progress', 'submitted', 'revision'];
+  const QUICK = [
+    { key: 'late', label: 'Late', test: (t) => t.overdue },
+    { key: 'week', label: 'Due this week', test: (t) => LIVE.includes(t.status) && t.dueDate && t.dueDate >= today && t.dueDate <= in7 },
+    { key: 'review', label: 'In review', test: (t) => t.status === 'submitted' },
+    { key: 'back', label: 'Sent back', test: (t) => t.status === 'revision' },
+    ...(manages ? [{ key: 'loose', label: 'Nobody on it', test: (t) => LIVE.includes(t.status) && !(t.assignees || []).length }] : []),
+    { key: 'high', label: 'Urgent or high', test: (t) => LIVE.includes(t.status) && ['urgent', 'high'].includes(t.priority) },
+  ];
+  const quick = QUICK.find((x) => x.key === sp.get('quick')) || null;
+  const tasks = quick ? all.filter(quick.test) : all;
   const move = async (t, to, why = '') => {
     const refusal = moveRefusal(role, me.employeeId, t, to);
     if (refusal) { toast(refusal, { tone: 'info' }); return; }
@@ -110,7 +125,7 @@ export default function Tasks({ me }) {
 
   const body = err ? <div className="n-card"><Empty icon={I.alert} title="Could not read the tasks" hint={err} /></div>
     : data === null ? (view === 'board' ? <BoardSkel /> : view === 'table' ? <TableSkel /> : <CalendarSkel />)
-      : !tasks.length && !Object.values(f).some(Boolean) ? (
+      : !all.length && !Object.values(f).some(Boolean) ? (
         <div className="n-card"><Empty icon={I.desk} title={role === 'freelancer' ? 'Nothing assigned to you yet' : 'No tasks yet'}
           hint={role === 'freelancer' ? 'When a project manager gives you work, it shows here.' : projects.length ? 'Create the first task with “New task”.' : 'Link a project first, then create its tasks.'} /></div>
       ) : view === 'board' ? (
@@ -125,9 +140,19 @@ export default function Tasks({ me }) {
       <div className="n-page">
         <PageHeader title={<ModuleSwitch label="Show tasks as" options={VIEWS} value={view} onChange={(v) => setParam('view', v === 'board' ? '' : v)} />}
           why={role === 'freelancer' ? 'The tasks assigned to you, or that you watch. Start an open task, submit it for review (drag it into In review, or from the task), pick it back up after a revision, tick its subtasks and comment.'
-            : 'The tasks on the projects you manage. Drag a card to move it; work in review is approved or sent back from the task or from Reviews; completing a task that was never submitted asks why.'} />
+            : 'The tasks on the projects you manage. Drag a card to move it; work in review is approved or sent back from the task or from the Inbox; completing a task that was never submitted asks why.'} />
         {filtersBar}
-        {data && <p className="cc-note mono" aria-live="polite">{data.total} task{data.total === 1 ? '' : 's'}{Object.values(f).some(Boolean) ? ' match' : ''}{data.total > tasks.length ? ` · showing ${tasks.length}` : ''}</p>}
+        {data && (
+          <div className="cc-quick" role="group" aria-label="Quick filters">
+            <button type="button" className={`cc-pulse-c${!quick ? ' has on' : ''}`} onClick={() => setParam('quick', '')}><b className="mono">{all.length}</b> All</button>
+            {QUICK.map((x) => { const n = all.filter(x.test).length; return (
+              <button key={x.key} type="button" className={`cc-pulse-c${n ? ' has' : ''}${quick?.key === x.key ? ' on' : ''}${x.key === 'late' && n ? ' bad' : ''}`} onClick={() => setParam('quick', quick?.key === x.key ? '' : x.key)} disabled={!n && quick?.key !== x.key}>
+                <b className="mono">{n}</b> {x.label}
+              </button>
+            ); })}
+            {data.total > all.length && <span className="n-cs mono">showing {all.length} of {data.total}</span>}
+          </div>
+        )}
         {body}
       </div>
       {form && <TaskForm seed={form.seed} onClose={() => setForm(null)} onSaved={(t) => { setForm(null); toast(`${t.code} created`, { tone: 'success' }); load(); nav(`/tasks/${t.id}`); }} />}
@@ -157,11 +182,14 @@ function TaskCard({ t, draggable, onDragStart, onDragEnd, onOpen }) {
 }
 
 function Board({ tasks, role, me, dragging, setDragging, onMove, onOpen, showCancelled, setShowCancelled, byStatus }) {
+  const [allDone, setAllDone] = useState(false);
   const cols = showCancelled ? [...BOARD_COLS, 'cancelled'] : BOARD_COLS;
   const by = useMemo(() => {
     const m = Object.fromEntries(cols.map((c) => [c, []]));
     tasks.forEach((t) => { if (m[t.status]) m[t.status].push(t); });
     Object.values(m).forEach((l) => l.sort((a, b) => (PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority]) || String(a.dueDate || '9999').localeCompare(String(b.dueDate || '9999'))));
+    /* done work: the latest first — the column is a record, not a queue */
+    ['completed', 'cancelled'].forEach((k) => m[k] && m[k].sort((a, b) => String(b.completedAt || b.updatedAt || '').localeCompare(String(a.completedAt || a.updatedAt || ''))));
     return m;
   }, [tasks, cols.length]); // eslint-disable-line react-hooks/exhaustive-deps
   const drag = dragging && tasks.find((t) => t.id === dragging);
@@ -177,13 +205,16 @@ function Board({ tasks, role, me, dragging, setDragging, onMove, onOpen, showCan
               onDrop={(e) => { e.preventDefault(); if (ok) onMove(drag, c); setDragging(null); }}>
               <header className="cc-col-h"><Badge tone={STATUS_OF[c].tone}>{STATUS_OF[c].label}</Badge><span className="mono">{by[c].length}</span></header>
               <div className="cc-col-b">
-                {by[c].map((t) => {
+                {(c === 'completed' && !allDone ? by[c].slice(0, 5) : by[c]).map((t) => {
                   const movable = role !== 'freelancer' || (t.assignees || []).some((a) => a.id === me.employeeId);
                   return <TaskCard key={t.id} t={t} draggable={movable} onOpen={onOpen}
                     onDragStart={(e) => { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', t.id); setDragging(t.id); }}
                     onDragEnd={() => setDragging(null)} />;
                 })}
                 {!by[c].length && <p className="cc-col-empty">{drag && ok ? 'Drop here' : 'None'}</p>}
+                {c === 'completed' && by[c].length > 5 && (
+                  <button type="button" className="cc-col-more" onClick={() => setAllDone((x) => !x)}>{allDone ? 'Show the latest five' : `Show all ${by[c].length}`}</button>
+                )}
               </div>
             </section>
           );
@@ -232,8 +263,8 @@ function TaskTable({ tasks, manages, people, onOpen, toast, offerUndo, reload })
   const columns = [
     { key: 'code', label: 'Task', value: (t) => Number(String(t.code).replace(/\D/g, '')) || 0, render: (t) => <span className="cc-tt"><span className="mono cc-code">{t.code}</span><b>{t.title}</b></span> },
     { key: 'projectName', label: 'Project' },
-    { key: 'statusLabel', label: 'Status', value: (t) => STATUS.findIndex((s) => s.value === t.status), render: (t) => <Badge tone={STATUS_OF[t.status].tone}>{STATUS_OF[t.status].label}</Badge> },
-    { key: 'priorityLabel', label: 'Priority', value: (t) => PRIORITY_RANK[t.priority], render: (t) => <Badge tone={PRIORITY_OF[t.priority].tone}>{PRIORITY_OF[t.priority].label}</Badge> },
+    { key: 'statusLabel', label: 'Status', value: (t) => STATUS.findIndex((s) => s.value === t.status) * 1e6 + (t.dueDate ? Date.parse(`${t.dueDate}T00:00:00Z`) / 864e5 : 99999), render: (t) => <Badge tone={STATUS_OF[t.status].tone}>{STATUS_OF[t.status].label}</Badge> },
+    { key: 'priorityLabel', label: 'Priority', value: (t) => PRIORITY_RANK[t.priority], render: (t) => (t.priority === 'normal' ? <span className="n-cs">—</span> : <Badge tone={PRIORITY_OF[t.priority].tone}>{PRIORITY_OF[t.priority].label}</Badge>) },
     { key: 'assigneeNames', label: 'Assigned', render: (t) => (t.assignees.length ? <span className="cc-nowrap">{t.assigneeNames}</span> : <span className="n-cs">nobody</span>) },
     { key: 'dueDate', label: 'Due', value: (t) => t.dueDate || '9999', render: (t) => (t.dueDate ? <span className={`mono cc-nowrap${t.overdue ? ' cc-late' : ''}`}>{shortDay(t.dueDate)}{t.overdue ? ' · late' : ''}</span> : <span className="n-cs">—</span>) },
     { key: 'subtasks', label: 'Subtasks', value: (t) => (t.subtasksTotal ? t.subtasksDone / t.subtasksTotal : -1), render: (t) => (t.subtasksTotal ? <span className="mono">{t.subtasksDone}/{t.subtasksTotal}</span> : <span className="n-cs">—</span>) },
@@ -255,7 +286,7 @@ function TaskTable({ tasks, manages, people, onOpen, toast, offerUndo, reload })
   return (
     <>
       <DataTable viewKey="cc:tasks" search={false} rows={rows} rowId={(t) => t.id} columns={columns} filters={filters}
-        initialSort={{ key: 'dueDate', dir: 'asc' }} pageSize={rows.length > 25 ? 25 : 0} onRowClick={onOpen} pickColumns minWidth={900}
+        initialSort={{ key: 'statusLabel', dir: 'asc' }} pageSize={rows.length > 25 ? 25 : 0} onRowClick={onOpen} pickColumns minWidth={900}
         rowClass={(t) => (t.overdue ? 'cc-row-late' : '')}
         selectable={manages} bulkActions={manages ? [
           { key: 'status', label: 'Move to…', onRun: run('status') },

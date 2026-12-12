@@ -4,12 +4,15 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { api, openFile } from '../api.js';
-import { Badge, Empty, I, MetaBar, Modal, Select, Textarea, useToast } from '../kit/ui.jsx';
+import { ActionMenu, Badge, Empty, I, MetaBar, Modal, Select, Textarea, useToast } from '../kit/ui.jsx';
 import { initialsOf, useUndo } from '../parts.jsx';
 import { TaskSkel } from './skeletons.jsx';
 import TaskForm from '../taskForm.jsx';
 import { ReasonDialog, Assignees } from './Tasks.jsx';
 import { STATUS, STATUS_OF, PRIORITY_OF, shortDay, dueWord } from '../taskModel.js';
+
+/* the stages a task moves through, in order (cancelled lives in More) */
+const STAGES = STATUS.filter((x) => x.value !== 'cancelled');
 import { ReviewSection } from '../review.jsx';
 import { FilesSection, FilePicker } from '../files.jsx';
 import { TaskHours } from '../hours.jsx';
@@ -87,34 +90,48 @@ export default function Task({ me }) {
           <span className="mono cc-code">{t.code}</span>
           {t.legacyCode && t.legacyCode !== t.code && <span className="n-cs mono cc-was" title="Its code in TaskUpCard">was {t.legacyCode}</span>}
           <Badge tone={STATUS_OF[t.status].tone}>{STATUS_OF[t.status].label}</Badge>
-          <Badge tone={PRIORITY_OF[t.priority].tone}>{PRIORITY_OF[t.priority].label}</Badge>
+          {t.priority !== 'normal' && <Badge tone={PRIORITY_OF[t.priority].tone}>{PRIORITY_OF[t.priority].label}</Badge>}
           {t.archived && <Badge tone="b-m">Archived</Badge>}
         </div>
         <h1 className="cc-task-t">{t.title}</h1>
         <MetaBar items={facts} />
         <div className="cc-task-acts">
-          {moves.map((s) => (
-            <button key={s.value} type="button" className={`n-btn sm${s.value === 'in_progress' && me.consoleRole === 'freelancer' ? '' : ' ghost'}`} disabled={!!busy} onClick={() => move(s.value)}>
-              {s.value === 'in_progress' ? (t.status === 'revision' ? 'Pick it back up' : t.status === 'open' ? 'Start work' : 'Back to in progress') : `Move to ${s.label.toLowerCase()}`}
-            </button>
-          ))}
-          {can.edit && <button type="button" className="n-btn sm ghost" onClick={() => setEdit(true)} disabled={!!busy}>{I.pencil}Edit</button>}
-          {can.edit && <button type="button" className="n-btn sm ghost" onClick={duplicate} disabled={!!busy}>{I.copy}{busy === 'dup' ? 'Copying…' : 'Duplicate'}</button>}
-          {can.archive && !t.archived && <button type="button" className="n-btn sm ghost" onClick={archive} disabled={!!busy}>{busy === 'archive' ? 'Archiving…' : 'Archive'}</button>}
-          {can.archive && t.archived && <button type="button" className="n-btn sm ghost" onClick={() => patch({ archived: false }, `${t.code} is back`)} disabled={!!busy}>Bring back</button>}
-          {can.delete && <button type="button" className="n-btn sm ghost cc-danger" onClick={() => setConfirmDel(true)} disabled={!!busy}>{I.trash}Delete</button>}
+          {/* the stages, in order: where it is now, and the moves this person may make (the server decides) */}
+          <div className="cc-stages" role="group" aria-label="Move the task">
+            {STAGES.map((st, i) => {
+              const here = t.status === st.value;
+              const allowed = moves.some((m) => m.value === st.value);
+              return (
+                <button key={st.value} type="button" className={`cc-stage${here ? ' on' : ''}${allowed ? ' go' : ''}${STAGES.findIndex((x) => x.value === t.status) > i ? ' past' : ''}`}
+                  disabled={here || !allowed || !!busy} onClick={() => move(st.value)} aria-current={here ? 'step' : undefined}
+                  title={here ? 'Where it is now' : allowed ? `Move to ${st.label.toLowerCase()}` : st.value === 'submitted' ? 'Handed in through Submit for review' : 'Not a move you can make from here'}>
+                  <i aria-hidden="true" />{st.value === 'in_progress' && allowed && me.consoleRole === 'freelancer' ? (t.status === 'revision' ? 'Pick it back up' : 'Start work') : st.label}
+                </button>
+              );
+            })}
+          </div>
+          <span className="cc-task-tools">
+            {can.edit && <button type="button" className="n-btn sm ghost" onClick={() => setEdit(true)} disabled={!!busy}>{I.pencil}Edit</button>}
+            <ActionMenu label="More" icon={I.grip} items={[
+              can.edit && { label: busy === 'dup' ? 'Copying…' : 'Duplicate', hint: 'A new open task with the same brief', icon: I.copy, onRun: duplicate },
+              moves.some((m) => m.value === 'cancelled') && { label: 'Cancel the task', hint: 'Moves it to cancelled', icon: I.close, onRun: () => move('cancelled') },
+              can.archive && !t.archived && { label: 'Archive', hint: 'Off the board and lists; undo straight after', icon: I.download, onRun: archive },
+              can.archive && t.archived && { label: 'Bring back', hint: 'Back on the board', icon: I.undo, onRun: () => patch({ archived: false }, `${t.code} is back`) },
+              can.delete && { label: 'Delete…', hint: 'For good, after a confirm', icon: I.trash, tone: 'danger', onRun: () => setConfirmDel(true) },
+            ]} />
+          </span>
         </div>
       </header>
 
       <section className="n-card cc-brief" aria-label="The brief">
         <div className="cc-sec">Brief</div>
         {t.description ? <p className="cc-desc">{t.description}</p> : <p className="n-cs">No brief written.</p>}
-        <dl className="cc-facts cc-facts-row">
-          <dt>Starts</dt><dd className="mono">{t.startDate ? shortDay(t.startDate) : '—'}</dd>
-          <dt>Created</dt><dd>{t.creator?.name || '—'}{t.createdAt ? <span className="mono n-cs"> · {shortDay(String(t.createdAt).slice(0, 10))}</span> : null}</dd>
-          <dt>Watching</dt><dd>{t.watchers.length ? t.watchers.map((w) => w.name).join(', ') : '—'}</dd>
-          {t.tags.length ? <><dt>Tags</dt><dd>{t.tags.map((x) => <span key={x} className="cc-chip">{x}</span>)}</dd></> : null}
-          {t.completedReason ? <><dt>Completed because</dt><dd>{t.completedReason}</dd></> : null}
+        <dl className="cc-facts-grid">
+          <div><dt>Starts</dt><dd className="mono">{t.startDate ? shortDay(t.startDate) : '—'}</dd></div>
+          <div><dt>Created by</dt><dd>{t.creator?.name || '—'}{t.createdAt ? <span className="mono n-cs"> · {shortDay(String(t.createdAt).slice(0, 10))}</span> : null}</dd></div>
+          <div><dt>Watching</dt><dd>{t.watchers.length ? t.watchers.map((w) => w.name).join(', ') : 'nobody'}</dd></div>
+          {t.tags.length ? <div><dt>Tags</dt><dd>{t.tags.map((x) => <span key={x} className="cc-chip">{x}</span>)}</dd></div> : null}
+          {t.completedReason ? <div><dt>Completed because</dt><dd>{t.completedReason}</dd></div> : null}
         </dl>
       </section>
 
@@ -136,7 +153,7 @@ export default function Task({ me }) {
           <div className="cc-sec">History</div>
           {d.activity.length ? (
             <ol className="cc-hist">
-              {d.activity.map((a) => <li key={a.id}><span className="cc-av sm">{initialsOf(a.actor.name)}</span><span><b>{a.actor.name}</b> {a.text}</span><time className="mono">{ago(a.at)}</time></li>)}
+              {d.activity.map((a) => <li key={a.id}><span className="cc-av sm">{initialsOf(a.actor.name)}</span><span><b>{a.actor.name}</b> {String(a.text || '').replace(/\b(\d{4}-\d{2}-\d{2})\b/g, (x) => shortDay(x))}</span><time className="mono">{ago(a.at)}</time></li>)}
             </ol>
           ) : <p className="n-cs">Nothing has happened yet.</p>}
         </section>
@@ -189,7 +206,7 @@ function Items({ title, k, t, can, busy, patch }) {
             </li>
           ))}
         </ul>
-      ) : <p className="n-cs">None.</p>}
+      ) : !can.edit ? <p className="n-cs">None.</p> : null}
       {can.edit && (
         <form className="cc-itm-add" onSubmit={(e) => { e.preventDefault(); if (adding.trim()) { send([...list, { title: adding.trim(), done: false }]); setAdding(''); } }}>
           <input className="n-inp" value={adding} onChange={(e) => setAdding(e.target.value)} placeholder={`Add to ${title.toLowerCase()}`} aria-label={`Add to ${title.toLowerCase()}`} />
