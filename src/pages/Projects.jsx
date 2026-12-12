@@ -138,7 +138,7 @@ export default function Projects() {
                           </div>
                           <dl className="cc-prj-nums">
                             <div><dt>Open</dt><dd className="mono">{p.live}</dd></div>
-                            <div><dt>In review</dt><dd className="mono">{p.w.submitted}</dd></div>
+                            <div><dt>Review</dt><dd className="mono">{p.w.submitted}</dd></div>
                             <div><dt>Late</dt><dd className={`mono${p.w.late ? ' bad' : ''}`}>{p.w.late}</dd></div>
                             <div><dt>Done</dt><dd className="mono">{p.w.done}</dd></div>
                             <div><dt>On time</dt><dd className="mono">{p.onTime == null ? '—' : `${p.onTime}%`}</dd></div>

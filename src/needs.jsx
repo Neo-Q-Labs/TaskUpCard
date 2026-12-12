@@ -15,14 +15,14 @@ import { hText } from './hours.jsx';
 import { STATUS_OF, shortDay, dueWord } from './taskModel.js';
 
 export const NEED = {
-  review: { label: 'To review', tone: 'b-y', group: 'Waiting for your review' },
-  date: { label: 'Date request', tone: 'b-c', group: 'Asking to move a due date' },
-  sentback: { label: 'Sent back', tone: 'b-o', group: 'Sent back — what to change' },
-  late: { label: 'Late', tone: 'b-r', group: 'Late' },
-  today: { label: 'Due today', tone: 'b-y', group: 'Due today' },
-  unassigned: { label: 'Nobody on it', tone: 'b-m', group: 'Nobody assigned' },
-  mention: { label: 'Mentioned', tone: 'b-c', group: 'You were mentioned' },
-  answer: { label: 'Answered', tone: 'b-g', group: 'Your date requests, answered' },
+  review: { label: 'To review', tone: 'b-y', group: 'Waiting for your review', folder: 'To review' },
+  date: { label: 'Date request', tone: 'b-c', group: 'Asking to move a due date', folder: 'Date requests' },
+  sentback: { label: 'Sent back', tone: 'b-o', group: 'Sent back — what to change', folder: 'Sent back' },
+  late: { label: 'Late', tone: 'b-r', group: 'Late', folder: 'Late' },
+  today: { label: 'Due today', tone: 'b-y', group: 'Due today', folder: 'Due today' },
+  unassigned: { label: 'Nobody on it', tone: 'b-m', group: 'Nobody assigned', folder: 'Nobody on it' },
+  mention: { label: 'Mentioned', tone: 'b-c', group: 'You were mentioned', folder: 'Mentions' },
+  answer: { label: 'Answered', tone: 'b-g', group: 'Your date requests, answered', folder: 'Answers' },
 };
 
 export const ago = (d) => {

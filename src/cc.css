@@ -255,7 +255,7 @@
 /* ── table extras ── */
 .cc-tt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .cc-tt b { font-weight: 800; color: var(--tx); }
-.n-tbl tr.cc-row-late > td:first-child { background: color-mix(in srgb, var(--bad) 7%, transparent); }
+.n-tbl tr.cc-row-late > td { background: color-mix(in srgb, var(--bad) 5%, transparent); }
 
 /* ── calendar: month grid + week time grid ── */
 .cc-cal { padding: 14px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
@@ -548,10 +548,7 @@
 .cc-est-bars i.act { background: var(--ac); }
 .cc-est-bars i.act.over { background: #f5c542; }
 .nx3.light .cc-est-bars i.act.over { background: #ca8a04; }
-.cc-est-n { display: grid; grid-template-columns: repeat(4, auto); gap: 2px 12px; font-size: 11.5px; justify-content: end; text-align: right; }
-.cc-key { display: inline-block; width: 14px; height: 7px; border-radius: 99px; vertical-align: middle; }
-.cc-key.est { background: color-mix(in srgb, var(--tx) 16%, transparent); }
-.cc-key.act { background: var(--ac); }
+.cc-est-n { display: grid; grid-template-columns: 96px 64px 84px 108px; gap: 2px 12px; font-size: 11.5px; justify-content: end; text-align: right; }
 
 @media (max-width: 600px) {
   .cc-form-2 { grid-template-columns: 1fr; }
@@ -695,7 +692,7 @@ button.cc-dot { cursor: pointer; }
 
 /* the week by person */
 .cc-lanes { display: grid; gap: 4px; overflow-x: auto; }
-.cc-lanes-h, .cc-lane { display: grid; grid-template-columns: 170px repeat(var(--n), minmax(110px, 1fr)); gap: 4px; min-width: 900px; }
+.cc-lanes-h, .cc-lane { display: grid; grid-template-columns: var(--who, 170px) repeat(var(--n), minmax(var(--min, 110px), 1fr)); gap: 4px; min-width: 900px; }
 .cc-lanes-h span { font: 800 10px var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--tx3); padding: 0 6px 4px; }
 .cc-lanes-h span.now { color: var(--ac-fg); }
 .cc-lane-who { display: flex; align-items: center; gap: 8px; min-width: 0; font: 700 12.5px var(--sans); color: var(--tx); }
@@ -708,6 +705,8 @@ button.cc-dot { cursor: pointer; }
 .cc-lane-t:hover { border-color: var(--ac-brd); }
 .cc-lane-t:focus-visible { outline: 2px solid var(--ac-fg); outline-offset: 1px; }
 .cc-lane-t .mono { font-size: 10px; color: var(--tx2); }
+.cc-lanes.tight .cc-lane-t { padding: 2px 4px; text-align: center; }
+.cc-lanes.tight .cc-lane-t .mono { color: var(--tx); }
 .cc-lane-t.s-submitted { border-color: color-mix(in srgb, var(--warn) 45%, var(--brd)); }
 .cc-lane-t.s-revision { border-color: color-mix(in srgb, var(--bad) 45%, var(--brd)); }
 .cc-lane-more { font-size: 10px; color: var(--tx3); padding-left: 4px; }
@@ -936,6 +935,8 @@ button.cc-dot { cursor: pointer; }
   border: 1px solid color-mix(in srgb, var(--sv-d) 35%, var(--brd)); cursor: pointer; min-width: 0; }
 .cc-mw-e:hover { border-color: var(--ac-fg); }
 .cc-mw-e:focus-visible { outline: 2px solid var(--ac-fg); outline-offset: 1px; }
+.cc-mw-e:disabled { cursor: default; opacity: .65; border-style: dashed; }
+.cc-mw-e:disabled:hover { border-color: var(--brd); }
 .cc-mw-e .mono { font-size: 10.5px; font-weight: 700; color: var(--tx); }
 .cc-mw-e small { font: 600 11px var(--sans); color: var(--tx2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cc-mw-add { all: unset; display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 5px; border-radius: 8px; border: 1px dashed var(--brd); font: 700 11.5px var(--sans); color: var(--tx2); cursor: pointer; }
@@ -955,8 +956,9 @@ button.cc-dot { cursor: pointer; }
 .cc-score-rings > span { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .cc-score-rings small { font: 800 10px var(--sans); letter-spacing: .09em; text-transform: uppercase; color: var(--tx3); }
 .cc-score-rings .sv-ring-c b { font-size: 15px; }
-.cc-score-nums { grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; }
+.cc-score-nums { grid-template-columns: repeat(4, auto); justify-content: space-between; gap: 4px 12px; margin: 0; }
 .cc-score-nums dd small { font-size: 11px; color: var(--tx3); }
+.cc-score-nums dd { white-space: nowrap; }
 /* a project's activity: a line an undo took back stays, struck through */
 .cc-pact li.undone .cc-pact-t { text-decoration: line-through; color: var(--tx3); }
 

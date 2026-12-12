@@ -298,7 +298,7 @@ function PeopleReport({ d }) {
           <dl className="cc-prj-nums cc-score-nums">
             <div><dt>Done</dt><dd className="mono">{x.done}</dd></div>
             <div><dt>Late</dt><dd className={`mono${x.ot?.late ? ' bad' : ''}`}>{x.ot ? x.ot.late : 0}</dd></div>
-            <div><dt>Review</dt><dd className="mono">{x.medReview == null ? '—' : dur(x.medReview)}</dd></div>
+            <div><dt>Review</dt><dd className="mono">{x.medReview == null ? '—' : (() => { const t = dur(x.medReview); if (!/^\d/.test(t)) return <small>{t}</small>; const [n, ...u] = t.split(' '); return <>{n}<small> {u.join(' ')}</small></>; })()}</dd></div>
             <div><dt>Hours</dt><dd className="mono">{Math.round(x.logged * 100) / 100}{x.est ? <small> / {x.est}</small> : null}</dd></div>
           </dl>
         </article>

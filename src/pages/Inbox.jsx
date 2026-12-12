@@ -161,7 +161,7 @@ export default function Inbox({ me }) {
             <Folder label="Updates" icon={I.bell} n={ups?.unread} on={view === 'updates' && !kind} onClick={() => go('updates')} hint="Notices about your tasks" />
             {manages && <Folder label="Decided" icon={I.check} on={view === 'decided'} onClick={() => go('decided')} hint="The last decisions on your projects" />}
             {needKinds.length > 0 && <div className="mlx-sec">Needs you</div>}
-            {needKinds.map((k) => <Folder key={k} small dot label={NEED[k].group} n={needItems.filter((x) => x.kind === k).length} tone={TONE[k]} on={view === 'needs' && kind === k} onClick={() => go('needs', k)} />)}
+            {needKinds.map((k) => <Folder key={k} small dot label={NEED[k].folder || NEED[k].group} hint={NEED[k].group} n={needItems.filter((x) => x.kind === k).length} tone={TONE[k]} on={view === 'needs' && kind === k} onClick={() => go('needs', k)} />)}
             {upKinds.length > 0 && <div className="mlx-sec">Updates</div>}
             {upKinds.length > 0 && <Folder small dot label="Unread" n={ups?.unread} on={view === 'updates' && kind === 'unread'} onClick={() => go('updates', 'unread')} />}
             {upKinds.map((k) => <Folder key={k} small dot label={KIND[k]} n={upItems.filter((x) => x.kind === k).length} on={view === 'updates' && kind === k} onClick={() => go('updates', k)} />)}

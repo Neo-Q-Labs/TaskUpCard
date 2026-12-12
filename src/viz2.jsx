@@ -33,7 +33,7 @@ export function LoadDots({ rows, onPick }) {
 /** days: ['YYYY-MM-DD' …]; people: [{ id, name, tasks: [{ id, code, title, dueDate, overdue, status }] }] */
 export function DayLanes({ days, people, today, onOpen, dayLabel, who }) {
   return (
-    <div className="cc-lanes" style={{ '--n': days.length }}>
+    <div className={`cc-lanes${days.length > 7 ? ' tight' : ''}`} style={{ '--n': days.length, '--min': days.length > 7 ? '62px' : '110px', '--who': days.length > 7 ? '150px' : '170px' }}>
       <div className="cc-lanes-h">
         <span />
         {days.map((d) => <span key={d} className={d === today ? 'now' : ''}>{dayLabel(d)}</span>)}
@@ -47,7 +47,7 @@ export function DayLanes({ days, people, today, onOpen, dayLabel, who }) {
               <span key={d} className={`cc-lane-d${d === today ? ' now' : ''}`}>
                 {list.slice(0, 3).map((t) => (
                   <button key={t.id} type="button" className={`cc-lane-t s-${t.status}`} title={`${t.code} · ${t.title}`} onClick={() => onOpen(t)}>
-                    <span className="mono">{t.code}</span> {t.title}
+                    <span className="mono">{t.code}</span>{days.length > 7 ? null : <> {t.title}</>}
                   </button>
                 ))}
                 {list.length > 3 && <span className="cc-lane-more mono">+{list.length - 3}</span>}

@@ -144,8 +144,8 @@ function HoursTable({ d, nav, manages }) {
   const columns = [
     { key: 'date', label: 'Day', value: (r) => r.date, render: (r) => <span className="mono cc-nowrap">{r.dayName} {shortDay(r.date)}</span> },
     { key: 'personName', label: 'Person', render: (r) => <span className="cc-person"><span className="cc-av sm">{initialsOf(r.person.name)}</span>{r.person.name}</span> },
-    { key: 'code', label: 'Task', value: (r) => Number(String(r.code).replace(/\D/g, '')) || 0, render: (r) => <span className="cc-tt"><span className="mono cc-code">{r.code}</span><b>{r.title}</b></span> },
-    { key: 'project', label: 'Project' },
+    { key: 'code', label: 'Task', value: (r) => Number(String(r.code).replace(/\D/g, '')) || 0, render: (r) => (r.code ? <span className="cc-tt"><span className="mono cc-code">{r.code}</span><b>{r.title}</b></span> : <span className="n-cs">Task deleted</span>) },
+    { key: 'project', label: 'Project', render: (r) => r.project || <span className="n-cs">—</span> },
     { key: 'hours', label: 'Hours', align: 'right', value: (r) => r.hours, render: (r) => <b className="mono">{hText(r.hours)}</b> },
     { key: 'note', label: 'Note', render: (r) => (r.note ? r.note : <span className="n-cs">—</span>) },
     { key: 'byName', label: 'Logged by', hide: true, value: (r) => r.by?.name || '', render: (r) => r.by?.name || '—' },
@@ -158,7 +158,7 @@ function HoursTable({ d, nav, manages }) {
   if (!rows.length) return <div className="n-card"><Empty icon={I.clock} title="No hours this week" hint="Hours appear here as they are logged on tasks." /></div>;
   return (
     <DataTable viewKey="cc:hours" search={false} rows={rows} rowId={(r) => r.id} columns={columns} filters={filters}
-      initialSort={{ key: 'date', dir: 'asc' }} pageSize={rows.length > 25 ? 25 : 0} onRowClick={(r) => nav(`/tasks/${r.taskId}`)} pickColumns minWidth={760} />
+      initialSort={{ key: 'date', dir: 'asc' }} pageSize={rows.length > 25 ? 25 : 0} onRowClick={(r) => { if (r.code) nav(`/tasks/${r.taskId}`); }} pickColumns minWidth={760} />
   );
 }
 
@@ -175,9 +175,12 @@ function HoursBand({ d, manages, me, current }) {
   const topDay = dayTotals.indexOf(top);
   const over = d.tasks.filter((t) => t.estimate > 0 && t.actual > t.estimate).sort((a, b) => (b.actual - b.estimate) - (a.actual - a.estimate));
   const mineToday = d.days.indexOf(today) >= 0 ? dayTotals[d.days.indexOf(today)] : 0;
+  const todayBy = Object.values((d.rows || []).filter((r) => r.date === today).reduce((m, r) => {
+    const k = r.code || 'deleted'; m[k] = m[k] || { key: k, label: r.code || 'Deleted task', n: 0 }; m[k].n = Math.round((m[k].n + r.hours) * 100) / 100; return m;
+  }, {}));
   return (
     <Band cols={4}>
-      <Tile label="Hours" info="Hours logged in this week, Monday to Sunday — one column a day." value={num(d.total) || 0} unit=" h" sub={`${d.people.length} ${d.people.length === 1 ? 'person' : 'people'} · ${d.tasks.length} task${d.tasks.length === 1 ? '' : 's'}`}>
+      <Tile label="Hours" info="Hours logged in this week, Monday to Sunday — one column a day." value={num(d.total) || 0} unit=" h" sub={`${manages ? `${d.people.length} ${d.people.length === 1 ? 'person' : 'people'} · ` : 'on '}${d.tasks.length} task${d.tasks.length === 1 ? '' : 's'}`}>
         <Columns height={44} cols={d.days.map((day, i) => ({ key: day, label: DOW[i].slice(0, 1), n: dayTotals[i], tone: day === today ? 'ok' : 'd', title: `${DOW[i]} ${shortDay(day)}: ${num(dayTotals[i]) || 0} h` }))} />
       </Tile>
       {manages ? (
@@ -186,7 +189,7 @@ function HoursBand({ d, manages, me, current }) {
         </Tile>
       ) : (
         <Tile label="Today" info="Hours you logged today." value={num(mineToday) || 0} unit=" h" sub={top ? `your busiest day ${DOW[topDay]} · ${num(top)} h` : 'nothing logged this week'}>
-          <Bars rows={d.tasks.filter((t) => t.week).map((t) => ({ key: t.id, label: t.code, n: Math.round(t.week * 100) / 100 }))} max={3} unit=" h" />
+          {todayBy.length ? <Bars rows={todayBy} max={3} unit=" h" /> : <p className="cc-tile-quiet">Nothing logged today.</p>}
         </Tile>
       )}
       {manages ? (
@@ -196,7 +199,7 @@ function HoursBand({ d, manages, me, current }) {
         </Tile>
       ) : (
         <Tile label="Tasks this week" info="Tasks you logged time on this week." value={d.tasks.filter((t) => t.week).length} sub="with hours this week">
-          <Bars rows={d.tasks.filter((t) => t.week).map((t) => ({ key: t.id, label: t.code, n: Math.round(t.actual * 100) / 100 }))} max={3} unit=" h" />
+          <Bars rows={d.tasks.filter((t) => t.week).map((t) => ({ key: t.id, label: t.code, n: Math.round(t.week * 100) / 100 }))} max={3} unit=" h" />
         </Tile>
       )}
       <Tile label="Over estimate" info="Tasks whose hours logged so far (all time) are past their estimate." value={over.length} sub={over.length ? `+${num(over.reduce((s, t) => s + t.actual - t.estimate, 0))} h over in all` : 'every task within its estimate'}>
@@ -242,9 +245,9 @@ function MyWeek({ d, me, nav }) {
               <header><b>{DOW[i]}</b><span className="mono">{shortDay(day).slice(0, 6)}</span><span className="mono cc-mw-n">{total ? `${num(total)} h` : ''}</span></header>
               <div className="cc-mw-b">
                 {list.map((r) => (
-                  <button key={r.id} type="button" className="cc-mw-e" style={{ minHeight: Math.max(38, r.hours * 16) }} onClick={() => setLog({ task: taskOf(r.taskId, r), entry: r })} title={`${r.code} · ${r.title} · ${hText(r.hours)}${r.note ? ` — ${r.note}` : ''}`}>
-                    <span className="mono">{r.code} · {hText(r.hours)}</span>
-                    <small>{r.note || r.title}</small>
+                  <button key={r.id} type="button" className="cc-mw-e" style={{ minHeight: Math.max(38, r.hours * 16) }} disabled={!r.code} onClick={() => setLog({ task: taskOf(r.taskId, r), entry: r })} title={r.code ? `${r.code} · ${r.title} · ${hText(r.hours)}${r.note ? ` — ${r.note}` : ''}` : `${hText(r.hours)} on a task that was deleted`}>
+                    <span className="mono">{r.code || 'Deleted'} · {hText(r.hours)}</span>
+                    <small>{r.note || r.title || 'Task deleted'}</small>
                   </button>
                 ))}
               </div>

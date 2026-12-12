@@ -79,7 +79,7 @@ export default function MyHome({ me }) {
                   {/* QLabs v4 §18: white numbers, a drawing in every tile, tone only in the drawing */}
                   <Tile label="Due today" info="Your tasks due today that are not handed in yet — the columns are late work, then the next seven days." value={k.today}
                     sub={k.late ? `and ${k.late} late` : k.week ? `${k.week} more this week` : 'nothing else this week'} onClick={() => nav('/tasks?view=calendar')}>
-                    <Columns height={40} cols={[{ key: 'late', label: 'Late', n: k.late, tone: 'bad', title: `Late: ${k.late}` }, ...next7.map((x, i) => ({ key: x.date, label: i === 0 ? 'Today' : DOW[(new Date(`${x.date}T00:00:00Z`).getUTCDay() + 6) % 7].slice(0, 1), n: x.n, tone: i === 0 && x.n ? 'warn' : 'd', title: `${shortDay(x.date)}: ${x.n}` }))]} />
+                    <Columns height={40} cols={[{ key: 'late', label: '!', n: k.late, tone: 'bad', title: `Late: ${k.late}` }, ...next7.map((x, i) => ({ key: x.date, label: DOW[(new Date(`${x.date}T00:00:00Z`).getUTCDay() + 6) % 7].slice(0, 1), n: x.n, tone: i === 0 && x.n ? 'warn' : 'd', title: `${i === 0 ? 'Today' : shortDay(x.date)}: ${x.n}` }))]} />
                   </Tile>
                   <Tile label="Sent back" info="Work the reviewer sent back with what to change. Start it again, then submit — the bar is which round each one came back on." value={k.sentBack}
                     sub={k.sentBack ? 'the reviewer’s notes are below' : 'nothing sent back'} onClick={() => nav('/tasks?view=board')}>
