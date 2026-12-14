@@ -1,0 +1,22 @@
+# Command Console is one page (index.html) that draws every path itself: any path that is not a
+# real file goes to index.html, so /tasks/…, /inbox?view=… open on a refresh, a shared link or a
+# link in a notification mail. DirectorySlash Off stops Apache answering a folder-named path with a 403.
+DirectorySlash Off
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteBase /
+  RewriteRule ^index\.html$ - [L]
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteRule . /index.html [L]
+</IfModule>
+
+# index.html and the service worker are never cached, so a new deploy shows at once (an old cc-sw.js
+# would keep serving the old app); the hashed scripts and styles cache for a year.
+<IfModule mod_headers.c>
+  <FilesMatch "^(index\.html|cc-sw\.js)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+  <FilesMatch "-[A-Za-z0-9_-]{8}\.(js|css)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+</IfModule>
