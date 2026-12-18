@@ -28,6 +28,7 @@ import Home from './pages/Home.jsx';
 import People from './pages/People.jsx';
 import Projects from './pages/Projects.jsx';
 import Project from './pages/Project.jsx';
+import Journey from './pages/Journey.jsx';
 import Tasks from './pages/Tasks.jsx';
 import Task from './pages/Task.jsx';
 import Inbox from './pages/Inbox.jsx';
@@ -183,7 +184,7 @@ function Shell() {
                   </button>
                   {/* no app drawer to sign out from, so the rail carries it */}
                   <button type="button" className="n-nav cc-signout" onClick={signOut} aria-label="Sign out">{RI.power}<span className="n-tip">Sign out</span></button>
-                  <div className="ql-foot-av" title={`${me.name || ''}${me.employeeId ? ` · ${me.employeeId}` : ''}`}>{initials(me.name)}</div>
+                  <NavLink to="/journey" className={({ isActive }) => `ql-foot-av cc-foot-av${isActive ? ' on' : ''}`} aria-label="Your journey" title={`Your journey · ${me.name || ''}${me.employeeId ? ` · ${me.employeeId}` : ''}`}>{initials(me.name)}</NavLink>
                   <div className="ql-foot-ver" title={versionLong()}>{versionLabel()}</div>
                 </div>
               </div>
@@ -197,6 +198,8 @@ function Shell() {
                 <Route path="/hours" element={<Hours me={me} />} />
                 <Route path="/reports" element={<Reports me={me} />} />
                 {manages && <Route path="/people" element={<People />} />}
+                <Route path="/journey" element={<Journey me={me} />} />
+                <Route path="/people/:id/journey" element={<Journey me={me} />} />
                 {manages && <Route path="/projects" element={<Projects />} />}
                 {manages && <Route path="/projects/:id" element={<Project />} />}
                 {/* Reviews folded into the Inbox (11 Dec 2026); old links and mail links land on the same queue */}

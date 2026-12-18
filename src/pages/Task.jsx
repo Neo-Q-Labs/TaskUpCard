@@ -16,6 +16,7 @@ const STAGES = STATUS.filter((x) => x.value !== 'cancelled');
 import { ReviewSection } from '../review.jsx';
 import { FilesSection, FilePicker } from '../files.jsx';
 import { TaskHours } from '../hours.jsx';
+import { useActivityFilters } from '../activityFilters.jsx';
 
 const ago = (d) => {
   const s = Math.round((Date.now() - new Date(d).getTime()) / 1000);
@@ -39,6 +40,10 @@ export default function Task({ me }) {
   const load = useCallback(() => api(`/console/tasks/${id}`).then((x) => { setD(x); setErr(''); }).catch((e) => setErr(e.message)), [id]);
   useEffect(() => { setD(null); load(); }, [load]);
   useEffect(() => { const h = () => load(); window.addEventListener('cc:changed', h); return () => window.removeEventListener('cc:changed', h); }, [load]);
+  /* the history's filters (18 Dec 2026): the task's manager is its owner, or its creator where none is set */
+  const lead = d?.task?.owner || d?.task?.creator || null;
+  const owners = useMemo(() => (lead?.id ? [{ id: lead.id, name: lead.name, people: (d?.task?.assignees || []).map((a) => a.id) }] : []), [lead?.id, lead?.name, d?.task?.assignees]);
+  const hist = useActivityFilters(d?.activity || [], { owners, get: (a) => ({ action: a.action, role: a.actor.role, actor: a.actor.id }), viewKey: 'cc:task-history', what: 'A task\'s history' });
 
   if (err) return <div className="n-page"><Crumb nav={nav} /><div className="n-card"><Empty icon={I.alert} title="Can't open this task" hint={err} /></div></div>;
   if (!d) return <div className="n-page"><Crumb nav={nav} /><TaskSkel /></div>;
@@ -151,11 +156,13 @@ export default function Task({ me }) {
         <Comments t={t} comments={d.comments} reload={load} toast={toast} me={me} files={d.files} canFiles={can.upload} />
         <section className="n-card" aria-label="History">
           <div className="cc-sec">History</div>
-          {d.activity.length ? (
+          {d.activity.length ? (<>
+            {hist.bar}
             <ol className="cc-hist">
-              {d.activity.map((a) => <li key={a.id}><span className="cc-av sm">{initialsOf(a.actor.name)}</span><span><b>{a.actor.name}</b> {String(a.text || '').replace(/\b(\d{4}-\d{2}-\d{2})\b/g, (x) => shortDay(x))}</span><time className="mono">{ago(a.at)}</time></li>)}
+              {hist.shown.map((a) => <li key={a.id}><span className="cc-av sm">{initialsOf(a.actor.name)}</span><span><b>{a.actor.name}</b> {String(a.text || '').replace(/\b(\d{4}-\d{2}-\d{2})\b/g, (x) => shortDay(x))}</span><time className="mono">{ago(a.at)}</time></li>)}
             </ol>
-          ) : <p className="n-cs">Nothing has happened yet.</p>}
+            {!hist.shown.length && <p className="n-cs">No events match these filters.</p>}
+          </>) : <p className="n-cs">Nothing has happened yet.</p>}
         </section>
       </div>
 

@@ -55,8 +55,9 @@
   .nx3.cc .n-sb-top > * { flex: none; }
   .nx3.cc .n-sb-div { width: 1px; }
 }
-/* the avatar only names who is signed in (its tooltip) — no pointer or lift promising a click */
-.nx3.cc .ql-foot-av, .nx3.cc .ql-foot-av:hover { cursor: default; transform: none; box-shadow: none; }
+/* the avatar opens your journey (18 Dec 2026) */
+.nx3.cc .ql-foot-av.cc-foot-av { display: grid; place-items: center; text-decoration: none; font-weight: 900; }
+.nx3.cc .ql-foot-av.cc-foot-av.on { outline: 2px solid var(--ac-fg, var(--ac)); outline-offset: 2px; }
 
 /* ── ONE focus ring: an accent border with a soft glow on fields; a single outline elsewhere ── */
 :where(input, select, textarea):focus { outline: none; box-shadow: none; }
@@ -1002,3 +1003,113 @@ button.cc-dot { cursor: pointer; }
 .cc-hours-meter.over i { background: var(--warn); }
 .cc-quick .cc-quick-arch { margin-left: auto; gap: 6px; color: var(--tx2); }
 .cc-quick .cc-quick-arch svg { width: 12px; height: 12px; align-self: center; }
+
+/* ══ Activity filters (activityFilters.jsx), prefix cc-afl- — 18 Dec 2026 ════════════════ */
+.nx3 .cc-afl { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.nx3 .cc-afl-n { font-size: 12px; color: var(--tx2); margin-left: 4px; }
+.nx3 .cc-afl-dv { margin-left: auto; }
+.nx3 .cc-afl-cap { margin: 0; font-size: 12px; }
+.nx3 .cc-hist + p, .nx3 .n-card > .cc-afl { margin-bottom: 10px; }
+
+/* ══ Journey (pages/Journey.jsx), prefix cc-jy- — 18 Dec 2026 ═══════════════════════════════
+   Every item reads without hovering: bars carry their titles, moments are labelled flags on
+   stems, monthly totals are bar charts with values, app activity a calendar strip. */
+.nx3 .cc-jy { --jy-m: var(--ac-fg, var(--ac)); --jy-p: #38bdf8; --jy-t: #818cf8; --jy-r: #f472b6; --jy-h: #f59e0b; --jy-d: #2dd4bf; --jy-a: #34d399; }
+.nx3.light .cc-jy { --jy-p: #0284c7; --jy-t: #4f46e5; --jy-r: #db2777; --jy-h: #b45309; --jy-d: #0f766e; --jy-a: #047857; }
+.nx3 .cc-jy .jt-m { --c: var(--jy-m); } .nx3 .cc-jy .jt-p { --c: var(--jy-p); } .nx3 .cc-jy .jt-t { --c: var(--jy-t); }
+.nx3 .cc-jy .jt-r { --c: var(--jy-r); } .nx3 .cc-jy .jt-h { --c: var(--jy-h); } .nx3 .cc-jy .jt-d { --c: var(--jy-d); } .nx3 .cc-jy .jt-a { --c: var(--jy-a); }
+.nx3 .cc-jy-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+.nx3 .cc-jy-t { margin: 0; font: 900 26px/1.15 var(--sans); letter-spacing: -.02em; color: var(--tx); }
+.nx3 .cc-jy-who { display: flex; align-items: center; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
+.nx3 .cc-jy-ctl { display: flex; align-items: center; gap: 8px; }
+.nx3 .cc-jy-card { padding: 0; overflow: hidden; }
+.nx3 .cc-jy-scroll { overflow-x: auto; }
+.nx3 .cc-jy-plotwrap { display: flex; position: relative; }
+.nx3 .cc-jy-gut { position: sticky; left: 0; z-index: 3; flex: none; background: var(--bg2, var(--bg-surface)); border-right: 1px solid var(--brd); }
+.nx3 .cc-jy-gsvg, .nx3 .cc-jy-psvg { position: absolute; inset: 0; pointer-events: none; }
+.nx3 .cc-jy-spine { stroke: var(--brd); stroke-width: 2; }
+.nx3 .cc-jy-limb { fill: none; stroke: var(--c); stroke-width: 2; opacity: .8; }
+.nx3 .cc-jy-rootc { fill: var(--ac); }
+.nx3 .cc-jy-roott { fill: #fff; font: 900 9.5px var(--sans); }
+.nx3 .cc-jy-rootn { position: absolute; left: 32px; right: 8px; font-size: 12.5px; color: var(--tx); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nx3 .cc-jy-lh { position: absolute; left: 30px; right: 8px; display: flex; align-items: center; gap: 7px; height: 24px; padding: 0 8px; border-radius: 8px;
+  background: color-mix(in srgb, var(--c) 12%, transparent); color: var(--tx); font: 800 12.5px var(--sans); }
+.nx3 .cc-jy-lh-ic { display: inline-flex; color: var(--c); } .nx3 .cc-jy-lh-ic svg { width: 14px; height: 14px; }
+.nx3 .cc-jy-lh-n { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nx3 .cc-jy-lh-c { font-size: 11px; color: var(--tx2); }
+.nx3 .cc-jy-plot { position: relative; flex: none; }
+.nx3 .cc-jy-grid { stroke: var(--brd); stroke-width: 1; opacity: .6; }
+.nx3 .cc-jy-grid.yr { opacity: 1; }
+.nx3 .cc-jy-sep { stroke: var(--brd); stroke-width: 1; opacity: .45; }
+.nx3 .cc-jy-now { stroke: var(--ac-fg, var(--ac)); stroke-width: 1.5; stroke-dasharray: 3 3; }
+.nx3 .cc-jy-mon { position: absolute; font: 700 11px var(--sans); color: var(--tx2); white-space: nowrap; letter-spacing: .02em; }
+.nx3 .cc-jy-mon.yr { color: var(--tx); font-weight: 900; }
+.nx3 .cc-jy-nowl { position: absolute; transform: translateX(-100%); font: 800 11px var(--sans); color: var(--ac-fg, var(--ac)); white-space: nowrap; background: var(--bg2, var(--bg-surface)); padding: 0 2px; }
+.nx3 .cc-jy-lane { position: absolute; left: 0; right: 0; }
+.nx3 .cc-jy-none { position: absolute; top: 8px; font-size: 12px; }
+/* spans */
+.nx3 .cc-jy-barw { all: unset; position: absolute; height: 20px; cursor: pointer; }
+.nx3 .cc-jy-bar { position: absolute; top: 0; height: 20px; border-radius: 6px; box-sizing: border-box; overflow: hidden;
+  background: color-mix(in srgb, var(--c) 30%, var(--bg2, var(--bg-surface))); border: 1px solid color-mix(in srgb, var(--c) 70%, transparent); }
+.nx3 .cc-jy-barw.done .cc-jy-bar { background: color-mix(in srgb, var(--c) 46%, var(--bg2, var(--bg-surface))); }
+.nx3 .cc-jy-barw.open .cc-jy-bar { border-style: dashed; background: color-mix(in srgb, var(--c) 16%, var(--bg2, var(--bg-surface))); }
+.nx3 .cc-jy-barw.late .cc-jy-bar { border-color: var(--bad); }
+.nx3 .cc-jy-bar-t { display: block; padding: 0 7px; font: 700 11px/18px var(--sans); color: var(--tx); white-space: nowrap; }
+.nx3 .cc-jy-bar-s { position: absolute; top: 0; font: 600 11px/20px var(--sans); color: var(--tx2); white-space: nowrap; }
+.nx3 .cc-jy-barw:hover .cc-jy-bar, .nx3 .cc-jy-barw:focus-visible .cc-jy-bar { border-color: var(--c); background: color-mix(in srgb, var(--c) 55%, var(--bg2, var(--bg-surface))); }
+.nx3 .cc-jy-barw:hover .cc-jy-bar-s { color: var(--tx); }
+.nx3 .cc-jy-barw:focus-visible { outline: 2px solid var(--ac-fg, var(--ac)); outline-offset: 2px; border-radius: 6px; }
+/* moments: a flag on a stem from the lane's top */
+.nx3 .cc-jy-flag { all: unset; box-sizing: border-box; position: absolute; height: 20px; display: inline-flex; align-items: center; gap: 6px; padding: 0 8px; cursor: pointer;
+  border-radius: 6px; font: 700 11px var(--sans); color: var(--tx); white-space: nowrap; --k: var(--c);
+  background: color-mix(in srgb, var(--k) 16%, var(--bg2, var(--bg-surface))); border: 1px solid color-mix(in srgb, var(--k) 55%, transparent); }
+/* the stem rises from the flag to the lane's top, at the moment's own date */
+.nx3 .cc-jy-flag::before { content: ''; position: absolute; left: calc(var(--sx) - 1px); bottom: 100%; width: 2px; height: calc(var(--stem) + 1px); background: var(--k); }
+.nx3 .cc-jy-flag em { font-style: normal; font-weight: 600; color: var(--tx2); }
+.nx3 .cc-jy-flag.derived { border-style: dashed; }
+.nx3 .cc-jy-flag.k-approved { --k: var(--ok); } .nx3 .cc-jy-flag.k-sent_back { --k: var(--bad); } .nx3 .cc-jy-flag.k-withdrawn { --k: var(--tx3); }
+.nx3 .cc-jy-flag.s-accepted, .nx3 .cc-jy-flag.k-date_accepted { --k: var(--ok); } .nx3 .cc-jy-flag.s-declined, .nx3 .cc-jy-flag.k-date_declined { --k: var(--bad); }
+.nx3 .cc-jy-flag.k-group { background: color-mix(in srgb, var(--k) 24%, var(--bg2, var(--bg-surface))); }
+.nx3 .cc-jy-flag:hover, .nx3 .cc-jy-flag:focus-visible { background: color-mix(in srgb, var(--k) 34%, var(--bg2, var(--bg-surface))); }
+.nx3 .cc-jy-flag:focus-visible { outline: 2px solid var(--ac-fg, var(--ac)); outline-offset: 2px; }
+/* monthly charts */
+.nx3 .cc-jy-chart { position: absolute; left: 0; right: 0; }
+.nx3 .cc-jy-ax { position: absolute; left: 0; width: 30px; white-space: nowrap; text-align: right; font-size: 9.5px; color: var(--tx3); }
+.nx3 .cc-jy-base { position: absolute; left: 34px; right: 18px; height: 1px; background: var(--brd); }
+.nx3 .cc-jy-colw { all: unset; position: absolute; cursor: pointer; }
+.nx3 .cc-jy-seg { position: absolute; left: 0; right: 0; display: grid; place-items: center; background: var(--sv); opacity: .9; }
+.nx3 .cc-jy-seg:first-child { border-radius: 0 0 2px 2px; }
+.nx3 .cc-jy-seg b { font: 800 9.5px var(--mono, monospace); color: #0b0d12; }
+.nx3 .cc-jy-tot { position: absolute; left: 0; right: 0; text-align: center; font-size: 10.5px; font-weight: 700; color: var(--tx); }
+.nx3 .cc-jy-colw:hover .cc-jy-seg, .nx3 .cc-jy-colw:focus-visible .cc-jy-seg { opacity: 1; }
+.nx3 .cc-jy-colw:focus-visible { outline: 2px solid var(--ac-fg, var(--ac)); outline-offset: 2px; }
+.nx3 .cc-jy-key { position: absolute; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 11.5px; white-space: nowrap; }
+.nx3 .cc-jy-key span { display: inline-flex; align-items: center; gap: 5px; }
+.nx3 .cc-jy-sw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: var(--sv, var(--tx3)); }
+/* the activity calendar strip */
+.nx3 .cc-jy-heat { position: absolute; inset: 0; }
+.nx3 .cc-jy-cell { all: unset; position: absolute; height: 9px; border-radius: 2px; cursor: pointer; background: color-mix(in srgb, var(--c) var(--lv), var(--bg3, var(--bg-surface-hi))); }
+.nx3 .cc-jy-cell:disabled { cursor: default; }
+.nx3 .cc-jy-cell:focus-visible { outline: 2px solid var(--ac-fg, var(--ac)); outline-offset: 1px; }
+.nx3 .cc-jy-cell-k { display: inline-block; width: 10px; height: 10px; border-radius: 2px; background: color-mix(in srgb, var(--c) var(--lv), var(--bg3, var(--bg-surface-hi))); }
+.nx3 .cc-jy .l0 { --lv: 0%; } .nx3 .cc-jy .l1 { --lv: 30%; } .nx3 .cc-jy .l2 { --lv: 52%; } .nx3 .cc-jy .l3 { --lv: 74%; } .nx3 .cc-jy .l4 { --lv: 100%; }
+.nx3 .cc-jy-heat .cc-jy-key { --c: var(--jy-a); }
+.nx3 .cc-jy-notes { margin: 14px 0 0; padding-left: 18px; font-size: 12px; display: grid; gap: 3px; }
+/* the dialog */
+.nx3 .cc-jy-dlg { display: flex; flex-direction: column; gap: 10px; }
+.nx3 .cc-jy-dlg p { margin: 0; }
+.nx3 .cc-jy-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.nx3 .cc-jy-parts, .nx3 .cc-jy-evs, .nx3 .cc-jy-glist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.nx3 .cc-jy-parts li { display: flex; align-items: center; gap: 8px; }
+.nx3 .cc-jy-parts b { margin-left: auto; }
+.nx3 .cc-jy-glist, .nx3 .cc-jy-evs { max-height: 46vh; overflow: auto; }
+.nx3 .cc-jy-glist .cc-pact-t { white-space: normal; }
+.nx3 .cc-jy-evs small { word-break: break-all; }
+.nx3 .cc-jy-evs li { display: grid; grid-template-columns: 48px 1fr auto; align-items: center; gap: 10px; font-size: 12.5px; padding: 4px 0; border-bottom: 1px solid var(--brd); }
+.nx3 .cc-jy-go { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+@media (max-width: 600px) {
+  .nx3 .cc-jy-t { font-size: 22px; }
+  .nx3 .cc-jy-lh { left: 24px; right: 4px; padding: 0 6px; gap: 5px; font-size: 12px; }
+  .nx3 .cc-jy-lh-c { display: none; }
+  .nx3 .cc-afl-dv { margin-left: 0; }
+}

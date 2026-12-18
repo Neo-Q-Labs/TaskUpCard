@@ -20,6 +20,7 @@ import { hText } from '../hours.jsx';
 import { Assignees } from './Tasks.jsx';
 import { STATUS_OF, PRIORITY_OF, shortDay, dueWord } from '../taskModel.js';
 import { HomeSkel } from './skeletons.jsx';
+import { useActivityFilters } from '../activityFilters.jsx';
 
 const KIND = { programme: 'Programme', engagement: 'Engagement', code: 'Internal code' };
 const VIEWS = [
@@ -35,7 +36,9 @@ const STAGE = [
   { key: 'revision', label: 'Sent back', tone: 'bad' },
   { key: 'completed', label: 'Completed', tone: 'ok' },
 ];
-const ACTION = { created: 'created', status: 'moved', submitted: 'handed in', approved: 'approved', sent_back: 'sent back', time: 'logged time on', date_request: 'asked to move', comment: 'commented on' };
+const ACTION = { created: 'created', status: 'moved', submitted: 'handed in', approved: 'approved', sent_back: 'sent back', time: 'logged time on', date_request: 'asked to move', comment: 'commented on',
+  edited: 'edited', assigned: 'assigned', unassigned: 'took someone off', items: 'updated the checklist of', deleted: 'deleted', withdrawn: 'withdrew', import: 'imported',
+  files: 'added files to', file_removed: 'removed a file from', date_accepted: 'moved the due date of', date_declined: 'kept the due date of', date_withdrawn: 'withdrew a date request on' };
 const dayHead = (d) => new Date(d).toLocaleDateString('en-GB', { weekday: 'long', day: '2-digit', month: 'short' });
 
 export default function Project() {
@@ -206,17 +209,21 @@ function ProjectTasks({ id, nav }) {
 function Activity({ id, nav }) {
   const [d, setD] = useState(null);
   const [err, setErr] = useState('');
-  useEffect(() => { api(`/console/projects/${id}/activity?limit=200`).then(setD).catch((e) => setErr(e.message)); }, [id]);
+  useEffect(() => { api(`/console/projects/${id}/activity?limit=300`).then(setD).catch((e) => setErr(e.message)); }, [id]);
+  const f = useActivityFilters(d?.items || [], { owners: d?.owners || [], get: (x) => ({ action: x.action, role: x.role, actor: x.actor }), viewKey: 'cc:project-activity', what: 'Project activity' });
   const groups = useMemo(() => {
     const m = new Map();
-    (d?.items || []).forEach((x) => { const h = dayHead(x.at); if (!m.has(h)) m.set(h, []); m.get(h).push(x); });
+    f.shown.forEach((x) => { const h = dayHead(x.at); if (!m.has(h)) m.set(h, []); m.get(h).push(x); });
     return [...m.entries()];
-  }, [d]);
+  }, [f.shown]);
   if (err) return <div className="n-card"><Empty icon={I.alert} title="Could not read what happened" hint={err} /></div>;
-  if (!d) return <Skel h={240} />;
+  if (!d) return <><Skel h={36} /><div style={{ height: 10 }} /><Skel h={240} /></>;
   if (!d.items.length) return <div className="n-card"><Empty icon={I.clock} title="Nothing has happened yet" hint="Tasks created, moved, handed in and decided on this project show here." /></div>;
   return (
     <div className="cc-stack">
+      {f.bar}
+      {d.capped && <p className="n-cs cc-afl-cap">The latest {d.items.length} events are read; older ones are on each task's history.</p>}
+      {!f.shown.length && <div className="n-card"><Empty icon={I.filter || I.clock} title="No events match" hint="Change a filter or clear them to see every event." /></div>}
       {groups.map(([h, list]) => (
         <section key={h} className="n-card cc-pact" aria-label={h}>
           <div className="cc-sec">{h}<span className="mono n-cs"> · {list.length}</span></div>

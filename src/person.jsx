@@ -103,6 +103,7 @@ function PersonDialog({ id, name, onClose }) {
               <div className="cc-reader-acts">
                 <button type="button" className="n-btn sm" onClick={() => go(`/tasks?view=table&assignee=${encodeURIComponent(id)}`)}>{I.desk}All their tasks</button>
                 <button type="button" className="n-btn sm ghost" onClick={() => go(`/hours?person=${encodeURIComponent(id)}`)}>{I.clock}Their hours</button>
+                <button type="button" className="n-btn sm ghost" onClick={() => go(`/people/${encodeURIComponent(id)}/journey`)}>{I.sched}Their journey</button>
               </div>
             </div>
           )}

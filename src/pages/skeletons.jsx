@@ -99,3 +99,11 @@ export const ImportSkel = () => (
     ))}
   </div>
 );
+
+/* the journey: its band of six, then the timeline's card (lane headers on the left) */
+export const JourneySkel = () => (
+  <div role="status" aria-label="Loading" className="cc-stack">
+    <Band n={6} />
+    <div className="n-card cc-skel-list">{Array.from({ length: 6 }, (_, i) => <div key={i} className="cc-skel-row"><Skel w={150} h={14} /><Skel w={`${40 + ((i * 17) % 45)}%`} h={20} r={6} /></div>)}</div>
+  </div>
+);
