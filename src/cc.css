@@ -1022,10 +1022,10 @@ button.cc-dot { cursor: pointer; }
 .nx3 .cc-jy-t { margin: 0; font: 900 26px/1.15 var(--sans); letter-spacing: -.02em; color: var(--tx); }
 .nx3 .cc-jy-who { display: flex; align-items: center; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
 .nx3 .cc-jy-ctl { display: flex; align-items: center; gap: 8px; }
-.nx3 .cc-jy-card { padding: 0; overflow: hidden; }
+.nx3 .cc-jy-card { padding: 0; overflow: hidden; isolation: isolate; }
 .nx3 .cc-jy-scroll { overflow-x: auto; }
 .nx3 .cc-jy-plotwrap { display: flex; position: relative; }
-.nx3 .cc-jy-gut { position: sticky; left: 0; z-index: 3; flex: none; background: var(--bg2, var(--bg-surface)); border-right: 1px solid var(--brd); }
+.nx3 .cc-jy-gut { position: sticky; left: 0; z-index: 60; flex: none; background: var(--bg2, var(--bg-surface)); border-right: 1px solid var(--brd); }
 .nx3 .cc-jy-gsvg, .nx3 .cc-jy-psvg { position: absolute; inset: 0; pointer-events: none; }
 .nx3 .cc-jy-spine { stroke: var(--brd); stroke-width: 2; }
 .nx3 .cc-jy-limb { fill: none; stroke: var(--c); stroke-width: 2; opacity: .8; }
@@ -1037,7 +1037,7 @@ button.cc-dot { cursor: pointer; }
 .nx3 .cc-jy-lh-ic { display: inline-flex; color: var(--c); } .nx3 .cc-jy-lh-ic svg { width: 14px; height: 14px; }
 .nx3 .cc-jy-lh-n { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .nx3 .cc-jy-lh-c { font-size: 11px; color: var(--tx2); }
-.nx3 .cc-jy-plot { position: relative; flex: none; }
+.nx3 .cc-jy-plot { position: relative; flex: none; isolation: isolate; z-index: 1; }
 .nx3 .cc-jy-grid { stroke: var(--brd); stroke-width: 1; opacity: .6; }
 .nx3 .cc-jy-grid.yr { opacity: 1; }
 .nx3 .cc-jy-sep { stroke: var(--brd); stroke-width: 1; opacity: .45; }

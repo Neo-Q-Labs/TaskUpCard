@@ -78,7 +78,7 @@ export default function Journey({ me }) {
       {back}
       <header className="cc-jy-head">
         <div>
-          <h1 className="cc-jy-t">{own ? 'Your journey' : `${d?.person?.name || 'Their'} · journey`}</h1>
+          <h1 className="cc-jy-t">{own ? 'Your journey' : d?.person?.name ? `${d.person.name} · journey` : 'Journey'}</h1>
           {d?.person && (
             <div className="cc-jy-who">
               <Badge tone="b-c">{KIND_WORD[d.person.kind] || d.person.kind}</Badge>
@@ -152,7 +152,7 @@ function JourneyView({ d, span, nav, manages }) {
           <Columns cols={last12} height={40} every={3} />
         </Tile>
         <Tile label="Due-date requests" value={dates.length} onClick={() => goLane('dates')}
-          sub={free ? ['accepted', 'declined', 'open'].map((k) => [k, dates.filter((x) => x.state === k).length]).filter(([, n], i) => n || i < 2).map(([k, n]) => `${n} ${k === 'open' ? 'waiting' : k}`).join(' · ') : 'answered by them'} />
+          sub={free ? (['open', 'accepted', 'declined'].map((k) => [k, dates.filter((x) => x.state === k).length]).filter(([, n]) => n).map(([k, n]) => `${n} ${k === 'open' ? 'waiting' : k}`).join(' · ') || 'none asked') : 'answered by them'} />
       </Band>
 
       <Timeline d={d} span={span} onOpen={setOpen} laneRefs={laneRefs} />
@@ -212,13 +212,18 @@ function Timeline({ d, span, onOpen, laneRefs }) {
     const ro = new ResizeObserver(() => setAvail(el.clientWidth));
     ro.observe(el); return () => ro.disconnect();
   }, []);
+  /* open on the latest months (today at the right) when the timeline is wider than its card */
+  useEffect(() => { const el = wrap.current; if (el) el.scrollLeft = el.scrollWidth; }, [span, avail]);
   const G = avail < 560 ? 138 : GUT;   // the phone layer: a narrower header column
   const b = d.branches;
   const free = d.person.kind === 'freelancer';
   const now = Date.now();
   const all = [...b.milestones, ...b.projects, ...b.tasks, ...(b.reviews?.items || []), ...b.dates].map((x) => ms(x.at)).filter(Number.isFinite);
   const firstAny = Math.min(ms(d.person.joined) || now, ...all, ...(b.hours?.months || []).map((m) => ms(`${m.month}-01`)));
-  const t0 = span === '3m' ? now - 92 * DAY : span === '12m' ? now - 365 * DAY : Math.min(firstAny, now - 60 * DAY) - 12 * DAY;
+  /* time runs from when they joined (their first record) to today: a window never opens on
+     months before they were here, and it is at least six weeks wide */
+  const spanStart = span === '3m' ? now - 92 * DAY : span === '12m' ? now - 365 * DAY : -Infinity;
+  const t0 = Math.min(now - 42 * DAY, Math.max(spanStart, firstAny - 12 * DAY));
   const t1 = now + (span === '3m' ? 7 : 21) * DAY;
   const months = Math.max(1, (t1 - t0) / (30.4 * DAY));
   const minPW = span === '3m' ? 640 : Math.max(900, Math.round(months * 76));
@@ -340,6 +345,9 @@ function Timeline({ d, span, onOpen, laneRefs }) {
               const jan = m.endsWith('-01');
               if (w < (i === 0 ? 64 : 26) && !jan) return null;
               const label = jan || i === 0 ? monthName(m) : monthName(m).slice(0, 3);
+              /* never under "today", never past the right edge */
+              const lw = textW(label); const nx = X(now);
+              if (x + 4 + lw > PW - 2 || (x + 4 < nx && x + 4 + lw > nx - 44)) return null;
               return <span key={m} className={`cc-jy-mon${m.endsWith('-01') ? ' yr' : ''}`} style={{ left: x + 4, top: 8 }}>{label}</span>;
             })}
             <span className="cc-jy-nowl" style={{ left: X(now) - 4, top: 8 }}>today</span>
@@ -399,7 +407,7 @@ function MonthChart({ lane, chart, top, keys, monthX, monthW, onOpen }) {
       <span className="cc-jy-ax mono" style={{ top: H - 8 }}>0</span>
       <i className="cc-jy-base" style={{ top: H }} />
       {chart.months.map((m) => {
-        const x = monthX(m.month) + 3; const w = Math.max(6, monthW(m.month) - 6);
+        const mw = monthW(m.month); const w = Math.max(6, Math.min(56, mw - 8)); const x = monthX(m.month) + (mw - w) / 2;
         let yy = H;
         const tot = total(m);
         return (
